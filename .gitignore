@@ -1,5 +1,19 @@
-﻿################################################################################
-# This .gitignore file was automatically created by Microsoft(R) Visual Studio.
-################################################################################
+﻿
+# Build output
+bin/
+obj/
+Debug/
+Release/
+x64/
+x86/
 
-/.vs
+# User-specific
+*.user
+*.suo
+*.rsuser
+
+# Logs
+*.log
+
+# Config (don’t push local dev settings)
+appsettings.Development.json
