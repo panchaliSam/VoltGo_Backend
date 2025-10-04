@@ -1,16 +1,31 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
+﻿using System.ComponentModel.DataAnnotations;
+using MongoDB.Bson;
+using MongoDB.Bson.Serialization.Attributes;
 
 namespace EVChargingSystem.Domain.Entities
 {
     public class Booking
     {
+        [BsonId]
+        [BsonRepresentation(BsonType.ObjectId)]
         public string Id { get; set; } = string.Empty;       // MongoDB ObjectId
+        
+        [Required]
         public string OwnerNIC { get; set; } = string.Empty; // Link to EV Owner
+        
+        [Required]
         public string StationId { get; set; } = string.Empty; // Link to Charging Station
+        
+        [Required]
         public DateTime ReservationDate { get; set; }        // Booking date & time
+        
+        public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+        public string Status { get; set; } = "Pending";      // Pending, Confirmed, Cancelled, Completed
+        public string? QRCode { get; set; }                  // QR code for mobile app
+        public string? Notes { get; set; }
+        public DateTime? ConfirmedAt { get; set; }
+        public DateTime? CompletedAt { get; set; }
+
+        //slot id // new table 
     }
 }

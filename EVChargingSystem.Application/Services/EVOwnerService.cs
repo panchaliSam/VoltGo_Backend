@@ -1,12 +1,5 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
-
-using EVChargingSystem.Application.Interfaces;
+﻿using EVChargingSystem.Application.Interfaces;
 using EVChargingSystem.Domain.Entities;
-using EVChargingSystem.Infrastructure.Repositories;
 
 namespace EVChargingSystem.Application.Services
 {

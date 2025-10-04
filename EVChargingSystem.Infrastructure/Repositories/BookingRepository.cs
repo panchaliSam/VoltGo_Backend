@@ -1,9 +1,4 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
-
+﻿using EVChargingSystem.Application.Interfaces;
 using EVChargingSystem.Domain.Entities;
 using EVChargingSystem.Infrastructure.Persistence;
 using MongoDB.Driver;
@@ -24,6 +19,12 @@ namespace EVChargingSystem.Infrastructure.Repositories
 
         public async Task<IEnumerable<Booking>> GetAllAsync() =>
             await _bookings.Find(_ => true).ToListAsync();
+
+        public async Task<IEnumerable<Booking>> GetByOwnerNICAsync(string nic) =>
+            await _bookings.Find(b => b.OwnerNIC == nic).ToListAsync();
+
+        public async Task<IEnumerable<Booking>> GetByStationIdAsync(string stationId) =>
+            await _bookings.Find(b => b.StationId == stationId).ToListAsync();
 
         public async Task CreateAsync(Booking booking) =>
             await _bookings.InsertOneAsync(booking);

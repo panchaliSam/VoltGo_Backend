@@ -1,17 +1,13 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
-
 using EVChargingSystem.Domain.Entities;
 
-namespace EVChargingSystem.Infrastructure.Repositories
+namespace EVChargingSystem.Application.Interfaces
 {
     public interface IBookingRepository
     {
         Task<Booking?> GetByIdAsync(string id);
         Task<IEnumerable<Booking>> GetAllAsync();
+        Task<IEnumerable<Booking>> GetByOwnerNICAsync(string nic);
+        Task<IEnumerable<Booking>> GetByStationIdAsync(string stationId);
         Task CreateAsync(Booking booking);
         Task UpdateAsync(string id, Booking booking);
         Task DeleteAsync(string id);
