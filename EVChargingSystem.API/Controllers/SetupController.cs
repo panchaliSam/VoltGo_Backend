@@ -31,7 +31,7 @@ namespace EVChargingSystem.API.Controllers
                 // Create the first admin user
                 var adminUser = new User
                 {
-                    Username = request.Username,
+                    UserEmail = request.UserEmail,
                     PasswordHash = BCrypt.Net.BCrypt.HashPassword(request.Password),
                     Role = "Backoffice",
                     CreatedAt = DateTime.UtcNow,
@@ -42,7 +42,7 @@ namespace EVChargingSystem.API.Controllers
 
                 return Ok(new { 
                     message = "First admin user created successfully",
-                    username = adminUser.Username,
+                    userEmail = adminUser.UserEmail,
                     role = adminUser.Role
                 });
             }
@@ -74,7 +74,7 @@ namespace EVChargingSystem.API.Controllers
 
     public class CreateAdminRequest
     {
-        public string Username { get; set; } = string.Empty;
+        public string UserEmail { get; set; } = string.Empty;
         public string Password { get; set; } = string.Empty;
     }
 }

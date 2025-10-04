@@ -11,8 +11,9 @@ namespace EVChargingSystem.Domain.Entities
         public string Id { get; set; } = string.Empty;
         
         [Required]
-        [StringLength(50, MinimumLength = 3)]
-        public string Username { get; set; } = string.Empty;
+        [EmailAddress]
+        [StringLength(100, MinimumLength = 5)]
+        public string UserEmail { get; set; } = string.Empty;
         
         [Required]
         public string PasswordHash { get; set; } = string.Empty;

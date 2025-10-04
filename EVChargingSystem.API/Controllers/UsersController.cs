@@ -39,7 +39,7 @@ namespace EVChargingSystem.API.Controllers
         [AllowAnonymous]
         public async Task<IActionResult> Login([FromBody] User login)
         {
-            var user = await _service.AuthenticateAsync(login.Username, login.PasswordHash);
+            var user = await _service.AuthenticateAsync(login.UserEmail, login.PasswordHash);
             if (user == null)
             {
                 return new ObjectResult(new { message = "Invalid credentials" })
@@ -48,7 +48,7 @@ namespace EVChargingSystem.API.Controllers
                 };
             }
 
-            var token = _jwt.GenerateToken(user.Username, user.Role);
+            var token = _jwt.GenerateToken(user.UserEmail, user.Role);
             return Ok(new { token, role = user.Role });
         }
 
