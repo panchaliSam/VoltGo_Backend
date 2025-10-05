@@ -5,7 +5,7 @@ namespace EVChargingSystem.Application.Interfaces
     public interface IUserRepository
     {
         Task<User?> GetByIdAsync(string id);
-        Task<User?> GetByUsernameAsync(string username);
+        Task<User?> GetByUserEmailAsync(string userEmail);
         Task<IEnumerable<User>> GetAllAsync();
         Task CreateAsync(User user);
         Task UpdateAsync(string id, User user);

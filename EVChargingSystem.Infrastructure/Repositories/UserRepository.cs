@@ -17,8 +17,8 @@ namespace EVChargingSystem.Infrastructure.Repositories
         public async Task<User?> GetByIdAsync(string id) =>
             await _users.Find(u => u.Id == id).FirstOrDefaultAsync();
 
-        public async Task<User?> GetByUsernameAsync(string username) =>
-            await _users.Find(u => u.Username == username).FirstOrDefaultAsync();
+        public async Task<User?> GetByUserEmailAsync(string userEmail) =>
+            await _users.Find(u => u.UserEmail == userEmail).FirstOrDefaultAsync();
 
         public async Task<IEnumerable<User>> GetAllAsync() =>
             await _users.Find(_ => true).ToListAsync();
