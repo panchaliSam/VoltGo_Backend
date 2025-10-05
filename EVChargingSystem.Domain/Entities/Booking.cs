@@ -17,6 +17,9 @@ namespace EVChargingSystem.Domain.Entities
         public string StationId { get; set; } = string.Empty; // Link to Charging Station
         
         [Required]
+        public string SlotId { get; set; } = string.Empty;   // Link to specific slot
+        
+        [Required]
         public DateTime ReservationDate { get; set; }        // Booking date & time
         
         public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
@@ -25,7 +28,15 @@ namespace EVChargingSystem.Domain.Entities
         public string? Notes { get; set; }
         public DateTime? ConfirmedAt { get; set; }
         public DateTime? CompletedAt { get; set; }
-
-        //slot id // new table 
+        public DateTime? CancelledAt { get; set; }
+        
+        // Validation properties
+        public bool CanBeModified => Status == "Pending" && 
+            ReservationDate > DateTime.UtcNow.AddHours(12);
+        
+        public bool CanBeCancelled => Status == "Pending" && 
+            ReservationDate > DateTime.UtcNow.AddHours(12);
+        
+        public bool IsWithin7Days => ReservationDate <= DateTime.UtcNow.AddDays(7);
     }
 }

@@ -2,6 +2,8 @@
 using Microsoft.AspNetCore.Mvc;
 using EVChargingSystem.Application.Interfaces;
 using EVChargingSystem.Domain.Entities;
+using EVChargingSystem.Infrastructure.Security;
+using System.Security.Claims;
 
 namespace EVChargingSystem.API.Controllers
 {
@@ -14,13 +16,24 @@ namespace EVChargingSystem.API.Controllers
         public BookingController(IBookingService service) => _service = service;
 
         [HttpPost]
-        [Authorize(Roles = "Backoffice,Operator")]
+        [Authorize]
         public async Task<IActionResult> Create([FromBody] Booking booking)
         {
             try
             {
+                if (!booking.IsWithin7Days)
+                {
+                    return BadRequest(new { message = "Reservation must be within 7 days from booking date" });
+                }
+
+                if (booking.Status == "Confirmed")
+                {
+                    booking.QRCode = QRCodeGenerator.GenerateQRCodeForReservation(
+                        booking.Id, booking.OwnerNIC, booking.StationId, booking.SlotId, booking.ReservationDate);
+                }
+
                 await _service.CreateAsync(booking);
-                return Ok(new { message = "Booking created successfully" });
+                return Ok(new { message = "Booking created successfully", bookingId = booking.Id });
             }
             catch (Exception ex)
             {
@@ -118,5 +131,258 @@ namespace EVChargingSystem.API.Controllers
                 return BadRequest(new { message = ex.Message });
             }
         }
+
+        // Mobile-specific endpoints for EV owners
+        [HttpGet("mobile/owner/{nic}")]
+        [Authorize]
+        public async Task<IActionResult> GetOwnerBookings(string nic)
+        {
+            try
+            {
+                var bookings = await _service.GetByOwnerNICAsync(nic);
+                return Ok(bookings);
+            }
+            catch (Exception ex)
+            {
+                return BadRequest(new { message = ex.Message });
+            }
+        }
+
+        [HttpPost("mobile/create")]
+        [Authorize]
+        public async Task<IActionResult> CreateMobileBooking([FromBody] MobileBookingRequest request)
+        {
+            try
+            {
+                var nic = User.FindFirst(ClaimTypes.Name)?.Value;
+                if (string.IsNullOrEmpty(nic))
+                {
+                    return Unauthorized(new { message = "Invalid token" });
+                }
+
+                var booking = new Booking
+                {
+                    OwnerNIC = nic,
+                    StationId = request.StationId,
+                    SlotId = request.SlotId,
+                    ReservationDate = request.ReservationDate,
+                    Status = "Pending",
+                    Notes = request.Notes
+                };
+
+                // Validate 7-day limit
+                if (!booking.IsWithin7Days)
+                {
+                    return BadRequest(new { message = "Reservation must be within 7 days from booking date" });
+                }
+
+                await _service.CreateAsync(booking);
+                return Ok(new { message = "Booking created successfully", bookingId = booking.Id });
+            }
+            catch (Exception ex)
+            {
+                return BadRequest(new { message = ex.Message });
+            }
+        }
+
+        [HttpPut("mobile/{id}")]
+        [Authorize]
+        public async Task<IActionResult> UpdateMobileBooking(string id, [FromBody] MobileBookingRequest request)
+        {
+            try
+            {
+                var nic = User.FindFirst(ClaimTypes.Name)?.Value;
+                if (string.IsNullOrEmpty(nic))
+                {
+                    return Unauthorized(new { message = "Invalid token" });
+                }
+
+                var existingBooking = await _service.GetByIdAsync(id);
+                if (existingBooking == null)
+                {
+                    return NotFound(new { message = "Booking not found" });
+                }
+
+                if (existingBooking.OwnerNIC != nic)
+                {
+                    return Forbid("You can only modify your own bookings");
+                }
+
+                if (!existingBooking.CanBeModified)
+                {
+                    return BadRequest(new { message = "Booking cannot be modified less than 12 hours before reservation" });
+                }
+
+                existingBooking.StationId = request.StationId;
+                existingBooking.SlotId = request.SlotId;
+                existingBooking.ReservationDate = request.ReservationDate;
+                existingBooking.Notes = request.Notes;
+
+                await _service.UpdateAsync(id, existingBooking);
+                return Ok(new { message = "Booking updated successfully" });
+            }
+            catch (Exception ex)
+            {
+                return BadRequest(new { message = ex.Message });
+            }
+        }
+
+        [HttpPatch("mobile/{id}/cancel")]
+        [Authorize]
+        public async Task<IActionResult> CancelMobileBooking(string id)
+        {
+            try
+            {
+                var nic = User.FindFirst(ClaimTypes.Name)?.Value;
+                if (string.IsNullOrEmpty(nic))
+                {
+                    return Unauthorized(new { message = "Invalid token" });
+                }
+
+                var existingBooking = await _service.GetByIdAsync(id);
+                if (existingBooking == null)
+                {
+                    return NotFound(new { message = "Booking not found" });
+                }
+
+                if (existingBooking.OwnerNIC != nic)
+                {
+                    return Forbid("You can only cancel your own bookings");
+                }
+
+                if (!existingBooking.CanBeCancelled)
+                {
+                    return BadRequest(new { message = "Booking cannot be cancelled less than 12 hours before reservation" });
+                }
+
+                await _service.CancelAsync(id);
+                return Ok(new { message = "Booking cancelled successfully" });
+            }
+            catch (Exception ex)
+            {
+                return BadRequest(new { message = ex.Message });
+            }
+        }
+
+        [HttpPatch("mobile/{id}/confirm")]
+        [Authorize]
+        public async Task<IActionResult> ConfirmMobileBooking(string id)
+        {
+            try
+            {
+                var nic = User.FindFirst(ClaimTypes.Name)?.Value;
+                if (string.IsNullOrEmpty(nic))
+                {
+                    return Unauthorized(new { message = "Invalid token" });
+                }
+
+                var existingBooking = await _service.GetByIdAsync(id);
+                if (existingBooking == null)
+                {
+                    return NotFound(new { message = "Booking not found" });
+                }
+
+                if (existingBooking.OwnerNIC != nic)
+                {
+                    return Forbid("You can only confirm your own bookings");
+                }
+
+                await _service.ConfirmAsync(id);
+                
+                // Generate QR code for confirmed booking
+                existingBooking.QRCode = QRCodeGenerator.GenerateQRCodeForReservation(
+                    existingBooking.Id, existingBooking.OwnerNIC, existingBooking.StationId, 
+                    existingBooking.SlotId, existingBooking.ReservationDate);
+                
+                await _service.UpdateAsync(id, existingBooking);
+                
+                return Ok(new { 
+                    message = "Booking confirmed successfully", 
+                    qrCode = existingBooking.QRCode 
+                });
+            }
+            catch (Exception ex)
+            {
+                return BadRequest(new { message = ex.Message });
+            }
+        }
+
+        // EV Operator QR scanning endpoint
+        [HttpPost("mobile/scan-qr")]
+        [Authorize(Roles = "Backoffice,Operator")]
+        public async Task<IActionResult> ScanQRCode([FromBody] QRScanRequest request)
+        {
+            try
+            {
+                // Decode QR code data
+                var qrData = System.Text.Encoding.UTF8.GetString(Convert.FromBase64String(request.QRCode));
+                var bookingData = System.Text.Json.JsonSerializer.Deserialize<QRCodeData>(qrData);
+                
+                if (bookingData == null)
+                {
+                    return BadRequest(new { message = "Invalid QR code" });
+                }
+
+                // Verify booking exists and is valid
+                var booking = await _service.GetByIdAsync(bookingData.BookingId);
+                if (booking == null)
+                {
+                    return NotFound(new { message = "Booking not found" });
+                }
+
+                if (booking.Status != "Confirmed")
+                {
+                    return BadRequest(new { message = "Booking is not confirmed" });
+                }
+
+                return Ok(new { 
+                    message = "QR code verified successfully",
+                    booking = booking,
+                    bookingData = bookingData
+                });
+            }
+            catch (Exception ex)
+            {
+                return BadRequest(new { message = "Invalid QR code format" });
+            }
+        }
+
+        [HttpPatch("mobile/{id}/finalize")]
+        [Authorize(Roles = "Backoffice,Operator")]
+        public async Task<IActionResult> FinalizeBooking(string id)
+        {
+            try
+            {
+                await _service.CompleteAsync(id);
+                return Ok(new { message = "Booking finalized successfully" });
+            }
+            catch (Exception ex)
+            {
+                return BadRequest(new { message = ex.Message });
+            }
+        }
+    }
+
+    public class MobileBookingRequest
+    {
+        public string StationId { get; set; } = string.Empty;
+        public string SlotId { get; set; } = string.Empty;
+        public DateTime ReservationDate { get; set; }
+        public string? Notes { get; set; }
+    }
+
+    public class QRScanRequest
+    {
+        public string QRCode { get; set; } = string.Empty;
+    }
+
+    public class QRCodeData
+    {
+        public string BookingId { get; set; } = string.Empty;
+        public string OwnerNIC { get; set; } = string.Empty;
+        public string StationId { get; set; } = string.Empty;
+        public string SlotId { get; set; } = string.Empty;
+        public DateTime ReservationDate { get; set; }
+        public DateTime GeneratedAt { get; set; }
     }
 }

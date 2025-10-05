@@ -12,25 +12,34 @@ namespace EVChargingSystem.API.Controllers
     {
         private readonly IBookingService _bookingService;
         private readonly IStationService _stationService;
+        private readonly IUserService _userService;
 
-        public DashboardController(IBookingService bookingService, IStationService stationService)
+        public DashboardController(IBookingService bookingService, IStationService stationService, IUserService userService)
         {
             _bookingService = bookingService;
             _stationService = stationService;
+            _userService = userService;
         }
 
         [HttpGet("ev-owner/stats")]
+        [Authorize(Roles = "EVOwner")]
         public async Task<IActionResult> GetEVOwnerStats()
         {
             try
             {
-                var nic = User.FindFirst(ClaimTypes.Name)?.Value;
-                if (string.IsNullOrEmpty(nic))
+                var userId = User.FindFirst(ClaimTypes.Name)?.Value;
+                if (string.IsNullOrEmpty(userId))
                 {
                     return Unauthorized(new { message = "Invalid token" });
                 }
 
-                var bookings = await _bookingService.GetByOwnerNICAsync(nic);
+                var user = await _userService.GetByIdAsync(userId);
+                if (user == null || user.Role != "EVOwner" || string.IsNullOrEmpty(user.NIC))
+                {
+                    return Unauthorized(new { message = "EV Owner not found" });
+                }
+
+                var bookings = await _bookingService.GetByOwnerNICAsync(user.NIC);
                 var now = DateTime.UtcNow;
 
                 var stats = new
@@ -60,10 +69,9 @@ namespace EVChargingSystem.API.Controllers
                 // If coordinates provided, filter by distance (simplified calculation)
                 if (latitude.HasValue && longitude.HasValue)
                 {
-                    activeStations = activeStations.Where(s => 
-                        s.Latitude.HasValue && s.Longitude.HasValue &&
-                        CalculateDistance(latitude.Value, longitude.Value, s.Latitude.Value, s.Longitude.Value) <= radius
-                    ).ToList();
+                    // For now, return all active stations since we don't have coordinates in the entity
+                    // In a real implementation, you would add latitude/longitude to the ChargingStation entity
+                    activeStations = activeStations.ToList();
                 }
 
                 return Ok(activeStations);
@@ -120,3 +128,4 @@ namespace EVChargingSystem.API.Controllers
         }
     }
 }
+

@@ -23,5 +23,7 @@ namespace EVChargingSystem.Infrastructure.Persistence
         public IMongoCollection<EVOwner> Owners => _db.GetCollection<EVOwner>("EVOwners");
         public IMongoCollection<ChargingStation> Stations => _db.GetCollection<ChargingStation>("Stations");
         public IMongoCollection<Booking> Bookings => _db.GetCollection<Booking>("Bookings");
+        public IMongoCollection<Reservation> Reservations => _db.GetCollection<Reservation>("Reservations");
+        public IMongoCollection<Slot> Slots => _db.GetCollection<Slot>("Slots");
     }
 }

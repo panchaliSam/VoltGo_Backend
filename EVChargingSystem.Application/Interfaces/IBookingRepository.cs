@@ -13,3 +13,5 @@ namespace EVChargingSystem.Application.Interfaces
         Task DeleteAsync(string id);
     }
 }
+
+

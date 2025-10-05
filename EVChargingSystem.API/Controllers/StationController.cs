@@ -1,10 +1,4 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
-
-using Microsoft.AspNetCore.Authorization;
+﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using EVChargingSystem.Application.Interfaces;
 using EVChargingSystem.Domain.Entities;
@@ -20,7 +14,7 @@ namespace EVChargingSystem.API.Controllers
         public StationController(IStationService service) => _service = service;
 
         [HttpPost]
-        [Authorize(Roles = "Backoffice")]
+        [Authorize(Roles = "BackOffice")]
         public async Task<IActionResult> Create([FromBody] ChargingStation station)
         {
             await _service.CreateAsync(station);
@@ -44,7 +38,7 @@ namespace EVChargingSystem.API.Controllers
         }
 
         [HttpPut("{id}")]
-        [Authorize(Roles = "Backoffice")]
+        [Authorize(Roles = "BackOffice")]
         public async Task<IActionResult> Update(string id, [FromBody] ChargingStation station)
         {
             await _service.UpdateAsync(id, station);
@@ -52,15 +46,22 @@ namespace EVChargingSystem.API.Controllers
         }
 
         [HttpPatch("{id}/deactivate")]
-        [Authorize(Roles = "Backoffice")]
+        [Authorize(Roles = "BackOffice")]
         public async Task<IActionResult> Deactivate(string id)
         {
-            await _service.DeactivateAsync(id);
-            return Ok(new { message = "Station deactivated" });
+            try
+            {
+                await _service.DeactivateAsync(id);
+                return Ok(new { message = "Station deactivated" });
+            }
+            catch (Exception ex)
+            {
+                return BadRequest(new { message = ex.Message });
+            }
         }
 
         [HttpDelete("{id}")]
-        [Authorize(Roles = "Backoffice")]
+        [Authorize(Roles = "BackOffice")]
         public async Task<IActionResult> Delete(string id)
         {
             await _service.DeleteAsync(id);
