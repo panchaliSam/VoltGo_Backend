@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using EVChargingSystem.Application.Interfaces;
 using EVChargingSystem.Domain.Entities;
 using EVChargingSystem.Infrastructure.Security;
+using EVChargingSystem.API.Models;
 using System.Security.Claims;
 
 namespace EVChargingSystem.API.Controllers
@@ -11,30 +12,38 @@ namespace EVChargingSystem.API.Controllers
     [Route("api/[controller]")]
     public class AuthController : ControllerBase
     {
-        private readonly IEVOwnerService _ownerService;
+        private readonly IUserService _userService;
         private readonly JwtTokenGenerator _jwt;
 
-        public AuthController(IEVOwnerService ownerService, JwtTokenGenerator jwt)
+        public AuthController(IUserService userService, JwtTokenGenerator jwt)
         {
-            _ownerService = ownerService;
+            _userService = userService;
             _jwt = jwt;
         }
 
-        [HttpPost("ev-owner/register")]
+        [HttpPost("register")]
         [AllowAnonymous]
-        public async Task<IActionResult> RegisterEVOwner([FromBody] EVOwner owner)
+        public async Task<IActionResult> Register([FromBody] User user)
         {
             try
             {
-                // Check if owner already exists
-                var existingOwner = await _ownerService.GetByNicAsync(owner.NIC);
-                if (existingOwner != null)
+                var existingUser = await _userService.GetByEmailAsync(user.Email);
+                if (existingUser != null)
                 {
-                    return BadRequest(new { message = "EV Owner with this NIC already exists" });
+                    return BadRequest(new { message = "User with this email already exists" });
                 }
 
-                await _ownerService.CreateAsync(owner);
-                return Ok(new { message = "EV Owner registered successfully" });
+                if (user.Role == "EVOwner" && !string.IsNullOrEmpty(user.NIC))
+                {
+                    var existingByNIC = await _userService.GetByNICAsync(user.NIC);
+                    if (existingByNIC != null)
+                    {
+                        return BadRequest(new { message = "EV Owner with this NIC already exists" });
+                    }
+                }
+
+                await _userService.RegisterAsync(user);
+                return Ok(new { message = "User registered successfully" });
             }
             catch (Exception ex)
             {
@@ -42,34 +51,45 @@ namespace EVChargingSystem.API.Controllers
             }
         }
 
-        [HttpPost("ev-owner/login")]
+        [HttpPost("login")]
         [AllowAnonymous]
-        public async Task<IActionResult> LoginEVOwner([FromBody] LoginRequest request)
+        public async Task<IActionResult> Login([FromBody] UserLoginRequest login)
         {
             try
             {
-                var owner = await _ownerService.GetByNicAsync(request.NIC);
-                if (owner == null || !owner.IsActive)
+                var user = await _userService.AuthenticateAsync(login.Email, login.Password);
+                if (user == null || !user.IsActive)
                 {
                     return Unauthorized(new { message = "Invalid credentials or account inactive" });
                 }
 
-                // Update last login
-                owner.LastLoginAt = DateTime.UtcNow;
-                await _ownerService.UpdateAsync(owner.NIC, owner);
+                user.LastLoginAt = DateTime.UtcNow;
+                await _userService.UpdateAsync(user.Id, user);
 
-                var token = _jwt.GenerateToken(owner.NIC, "EVOwner");
-                return Ok(new { 
+                var token = _jwt.GenerateToken(user.Id, user.Role);
+                var response = new { 
                     token, 
-                    role = "EVOwner",
-                    owner = new { owner.NIC, owner.Name, owner.Email, owner.PhoneNumber }
-                });
+                    role = user.Role,
+                    user = new { 
+                        user.Id, 
+                        user.Email, 
+                        user.Phone, 
+                        user.Role,
+                        user.IsActive,
+                        user.NIC,
+                        user.FullName,
+                        user.Address
+                    }
+                };
+
+                return Ok(response);
             }
             catch (Exception ex)
             {
                 return BadRequest(new { message = ex.Message });
             }
         }
+
 
         [HttpGet("profile")]
         [Authorize]
@@ -77,19 +97,21 @@ namespace EVChargingSystem.API.Controllers
         {
             try
             {
-                var nic = User.FindFirst(ClaimTypes.Name)?.Value;
-                if (string.IsNullOrEmpty(nic))
+                var userId = User.FindFirst(ClaimTypes.Name)?.Value;
+                var role = User.FindFirst(ClaimTypes.Role)?.Value;
+                
+                if (string.IsNullOrEmpty(userId))
                 {
                     return Unauthorized(new { message = "Invalid token" });
                 }
 
-                var owner = await _ownerService.GetByNicAsync(nic);
-                if (owner == null)
+                var user = await _userService.GetByIdAsync(userId);
+                if (user == null)
                 {
-                    return NotFound(new { message = "EV Owner not found" });
+                    return NotFound(new { message = "User not found" });
                 }
-
-                return Ok(owner);
+                
+                return Ok(user);
             }
             catch (Exception ex)
             {
@@ -99,19 +121,18 @@ namespace EVChargingSystem.API.Controllers
 
         [HttpPut("profile")]
         [Authorize]
-        public async Task<IActionResult> UpdateProfile([FromBody] EVOwner owner)
+        public async Task<IActionResult> UpdateProfile([FromBody] User userData)
         {
             try
             {
-                var nic = User.FindFirst(ClaimTypes.Name)?.Value;
-                if (string.IsNullOrEmpty(nic))
+                var userId = User.FindFirst(ClaimTypes.Name)?.Value;
+                
+                if (string.IsNullOrEmpty(userId))
                 {
                     return Unauthorized(new { message = "Invalid token" });
                 }
 
-                // Ensure the NIC matches the authenticated user
-                owner.NIC = nic;
-                await _ownerService.UpdateAsync(nic, owner);
+                await _userService.UpdateAsync(userId, userData);
                 return Ok(new { message = "Profile updated successfully" });
             }
             catch (Exception ex)
@@ -126,13 +147,14 @@ namespace EVChargingSystem.API.Controllers
         {
             try
             {
-                var nic = User.FindFirst(ClaimTypes.Name)?.Value;
-                if (string.IsNullOrEmpty(nic))
+                var userId = User.FindFirst(ClaimTypes.Name)?.Value;
+                
+                if (string.IsNullOrEmpty(userId))
                 {
                     return Unauthorized(new { message = "Invalid token" });
                 }
 
-                await _ownerService.DeactivateAsync(nic);
+                await _userService.DeactivateAsync(userId);
                 return Ok(new { message = "Account deactivated successfully" });
             }
             catch (Exception ex)
@@ -142,8 +164,5 @@ namespace EVChargingSystem.API.Controllers
         }
     }
 
-    public class LoginRequest
-    {
-        public string NIC { get; set; } = string.Empty;
-    }
 }
+
