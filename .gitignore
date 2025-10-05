@@ -27,3 +27,6 @@ packages/
 # Config (don’t push local dev settings or secrets)
 appsettings.Development.json
 secrets.json
+/publish
+/EVChargingSystem.API/Properties/PublishProfiles/IISProfile.pubxml
+/EVChargingSystem.API/.config/dotnet-tools.json
