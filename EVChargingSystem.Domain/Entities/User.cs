@@ -5,6 +5,7 @@ using MongoDB.Bson.Serialization.Attributes;
 
 namespace EVChargingSystem.Domain.Entities
 {
+    [BsonIgnoreExtraElements]
     public class User
     {
         [BsonId]
@@ -14,6 +15,8 @@ namespace EVChargingSystem.Domain.Entities
         [Required]
         [EmailAddress]
         public string Email { get; set; } = string.Empty;
+        
+        public string? Username { get; set; } = string.Empty;
         
         [Required]
         public string Phone { get; set; } = string.Empty;

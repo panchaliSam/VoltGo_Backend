@@ -10,10 +10,10 @@ namespace EVChargingSystem.Application.Interfaces
 {
     public interface IEVOwnerService
     {
-        Task<IEnumerable<EVOwner>> GetAllAsync();
-        Task<EVOwner?> GetByNicAsync(string nic);
-        Task CreateAsync(EVOwner owner);
-        Task UpdateAsync(string nic, EVOwner owner);
+        Task<IEnumerable<User>> GetAllAsync();
+        Task<User?> GetByNicAsync(string nic);
+        Task CreateAsync(User owner);
+        Task UpdateAsync(string nic, User owner);
         Task DeleteAsync(string nic);
         Task DeactivateAsync(string nic);
         Task ActivateAsync(string nic);

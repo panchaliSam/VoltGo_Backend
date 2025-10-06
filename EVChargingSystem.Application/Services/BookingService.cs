@@ -8,9 +8,9 @@ namespace EVChargingSystem.Application.Services
     {
         private readonly IBookingRepository _repo;
         private readonly IStationRepository _stationRepo;
-        private readonly IEVOwnerRepository _ownerRepo;
+        private readonly IUserRepository _ownerRepo;
 
-        public BookingService(IBookingRepository repo, IStationRepository stationRepo, IEVOwnerRepository ownerRepo)
+        public BookingService(IBookingRepository repo, IStationRepository stationRepo, IUserRepository ownerRepo)
         {
             _repo = repo;
             _stationRepo = stationRepo;
@@ -39,7 +39,7 @@ namespace EVChargingSystem.Application.Services
                 throw new InvalidOperationException("Station not found or inactive.");
 
             // Validate that the owner exists and is active
-            var owner = await _ownerRepo.GetByNicAsync(booking.OwnerNIC);
+            var owner = await _ownerRepo.GetByNICAsync(booking.OwnerNIC);
             if (owner == null || !owner.IsActive)
                 throw new InvalidOperationException("EV Owner not found or inactive.");
 
