@@ -21,6 +21,10 @@ namespace EVChargingSystem.Domain.Entities
         [StringLength(200, MinimumLength = 5)]
         public string Location { get; set; } = string.Empty;
         
+       
+        public double? Latitude { get; set; }
+        public double? Longitude { get; set; }
+
         [Range(0, 50)]
         public int AvailableSlots { get; set; } = 0;
         
