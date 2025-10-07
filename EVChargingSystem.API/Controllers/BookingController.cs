@@ -341,7 +341,7 @@ namespace EVChargingSystem.API.Controllers
                     bookingData = bookingData
                 });
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 return BadRequest(new { message = "Invalid QR code format" });
             }
