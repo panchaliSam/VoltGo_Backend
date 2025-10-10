@@ -1,3 +1,10 @@
+// ============================================================================
+// File: DashboardController.cs
+// Description: API controller for dashboard statistics and analytics
+// Author: EV Charging System Team
+// Created: 2025
+// ============================================================================
+
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using EVChargingSystem.Application.Interfaces;
@@ -5,6 +12,9 @@ using System.Security.Claims;
 
 namespace EVChargingSystem.API.Controllers
 {
+    /// <summary>
+    /// Controller for dashboard statistics for EV owners and operators
+    /// </summary>
     [ApiController]
     [Route("api/[controller]")]
     [Authorize]
@@ -14,6 +24,12 @@ namespace EVChargingSystem.API.Controllers
         private readonly IStationService _stationService;
         private readonly IUserService _userService;
 
+        /// <summary>
+        /// Initializes a new instance of the DashboardController class
+        /// </summary>
+        /// <param name="bookingService">Booking service for booking data</param>
+        /// <param name="stationService">Station service for station data</param>
+        /// <param name="userService">User service for user data</param>
         public DashboardController(IBookingService bookingService, IStationService stationService, IUserService userService)
         {
             _bookingService = bookingService;
@@ -21,6 +37,10 @@ namespace EVChargingSystem.API.Controllers
             _userService = userService;
         }
 
+        /// <summary>
+        /// Retrieves dashboard statistics for EV owners
+        /// </summary>
+        /// <returns>EV owner statistics including bookings</returns>
         [HttpGet("ev-owner/stats")]
         [Authorize(Roles = "EVOwner")]
         public async Task<IActionResult> GetEVOwnerStats()
@@ -58,6 +78,13 @@ namespace EVChargingSystem.API.Controllers
             }
         }
 
+        /// <summary>
+        /// Retrieves nearby active charging stations
+        /// </summary>
+        /// <param name="latitude">User's latitude coordinate</param>
+        /// <param name="longitude">User's longitude coordinate</param>
+        /// <param name="radius">Search radius in kilometers</param>
+        /// <returns>List of nearby active stations</returns>
         [HttpGet("stations/nearby")]
         public async Task<IActionResult> GetNearbyStations([FromQuery] double? latitude, [FromQuery] double? longitude, [FromQuery] double radius = 10.0)
         {
@@ -82,6 +109,10 @@ namespace EVChargingSystem.API.Controllers
             }
         }
 
+        /// <summary>
+        /// Retrieves dashboard statistics for operators and back office
+        /// </summary>
+        /// <returns>Operator statistics including stations and bookings</returns>
         [HttpGet("operator/stats")]
         [Authorize(Roles = "Backoffice,Operator")]
         public async Task<IActionResult> GetOperatorStats()
@@ -110,6 +141,14 @@ namespace EVChargingSystem.API.Controllers
             }
         }
 
+        /// <summary>
+        /// Calculates the distance between two geographic coordinates using Haversine formula
+        /// </summary>
+        /// <param name="lat1">Latitude of first point</param>
+        /// <param name="lon1">Longitude of first point</param>
+        /// <param name="lat2">Latitude of second point</param>
+        /// <param name="lon2">Longitude of second point</param>
+        /// <returns>Distance in kilometers</returns>
         private double CalculateDistance(double lat1, double lon1, double lat2, double lon2)
         {
             const double R = 6371; // Earth's radius in kilometers
@@ -122,6 +161,11 @@ namespace EVChargingSystem.API.Controllers
             return R * c;
         }
 
+        /// <summary>
+        /// Converts degrees to radians
+        /// </summary>
+        /// <param name="degrees">Angle in degrees</param>
+        /// <returns>Angle in radians</returns>
         private double ToRadians(double degrees)
         {
             return degrees * (Math.PI / 180);

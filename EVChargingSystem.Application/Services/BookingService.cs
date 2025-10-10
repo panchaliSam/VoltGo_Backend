@@ -1,15 +1,31 @@
-﻿using EVChargingSystem.Application.Interfaces;
+﻿// ============================================================================
+// File: BookingService.cs
+// Description: Service implementation for booking management operations
+// Author: EV Charging System Team
+// Created: 2025
+// ============================================================================
+
+using EVChargingSystem.Application.Interfaces;
 using EVChargingSystem.Domain.Entities;
 using System.Text.Json;
 
 namespace EVChargingSystem.Application.Services
 {
+    /// <summary>
+    /// Service implementation for managing charging station bookings
+    /// </summary>
     public class BookingService : IBookingService
     {
         private readonly IBookingRepository _repo;
         private readonly IStationRepository _stationRepo;
         private readonly IUserRepository _ownerRepo;
 
+        /// <summary>
+        /// Initializes a new instance of the BookingService class
+        /// </summary>
+        /// <param name="repo">Booking repository for data access</param>
+        /// <param name="stationRepo">Station repository for validation checks</param>
+        /// <param name="ownerRepo">User repository for EV owner validation</param>
         public BookingService(IBookingRepository repo, IStationRepository stationRepo, IUserRepository ownerRepo)
         {
             _repo = repo;
@@ -17,16 +33,40 @@ namespace EVChargingSystem.Application.Services
             _ownerRepo = ownerRepo;
         }
 
+        /// <summary>
+        /// Retrieves all bookings from the system
+        /// </summary>
+        /// <returns>Collection of all bookings</returns>
         public async Task<IEnumerable<Booking>> GetAllAsync() => await _repo.GetAllAsync();
 
+        /// <summary>
+        /// Gets a booking by its unique identifier
+        /// </summary>
+        /// <param name="id">Booking ID</param>
+        /// <returns>Booking object if found, null otherwise</returns>
         public async Task<Booking?> GetByIdAsync(string id) => await _repo.GetByIdAsync(id);
 
+        /// <summary>
+        /// Gets all bookings for a specific EV owner by their NIC
+        /// </summary>
+        /// <param name="nic">Owner's National Identity Card number</param>
+        /// <returns>Collection of bookings for the specified owner</returns>
         public async Task<IEnumerable<Booking>> GetByOwnerNICAsync(string nic) => 
             await _repo.GetByOwnerNICAsync(nic);
 
+        /// <summary>
+        /// Gets all bookings for a specific charging station
+        /// </summary>
+        /// <param name="stationId">Station ID</param>
+        /// <returns>Collection of bookings for the specified station</returns>
         public async Task<IEnumerable<Booking>> GetByStationIdAsync(string stationId) => 
             await _repo.GetByStationIdAsync(stationId);
 
+        /// <summary>
+        /// Creates a new booking with comprehensive validation and QR code generation
+        /// </summary>
+        /// <param name="booking">Booking object to create</param>
+        /// <exception cref="InvalidOperationException">Thrown when validation fails</exception>
         public async Task CreateAsync(Booking booking)
         {
             // Validate reservation date (within 7 days)
@@ -58,6 +98,13 @@ namespace EVChargingSystem.Application.Services
             await _repo.CreateAsync(booking);
         }
 
+        /// <summary>
+        /// Updates an existing booking with time constraints validation
+        /// </summary>
+        /// <param name="id">Booking ID</param>
+        /// <param name="booking">Updated booking object</param>
+        /// <exception cref="KeyNotFoundException">Thrown when booking is not found</exception>
+        /// <exception cref="InvalidOperationException">Thrown when update time constraint violated</exception>
         public async Task UpdateAsync(string id, Booking booking)
         {
             var existingBooking = await _repo.GetByIdAsync(id);
@@ -70,6 +117,12 @@ namespace EVChargingSystem.Application.Services
             await _repo.UpdateAsync(id, booking);
         }
 
+        /// <summary>
+        /// Cancels a booking with time constraints validation
+        /// </summary>
+        /// <param name="id">Booking ID</param>
+        /// <exception cref="KeyNotFoundException">Thrown when booking is not found</exception>
+        /// <exception cref="InvalidOperationException">Thrown when cancellation time constraint violated</exception>
         public async Task CancelAsync(string id)
         {
             var booking = await _repo.GetByIdAsync(id);
@@ -82,6 +135,11 @@ namespace EVChargingSystem.Application.Services
             await _repo.UpdateAsync(id, booking);
         }
 
+        /// <summary>
+        /// Confirms a booking and records the confirmation timestamp
+        /// </summary>
+        /// <param name="id">Booking ID</param>
+        /// <exception cref="KeyNotFoundException">Thrown when booking is not found</exception>
         public async Task ConfirmAsync(string id)
         {
             var booking = await _repo.GetByIdAsync(id);
@@ -92,6 +150,11 @@ namespace EVChargingSystem.Application.Services
             await _repo.UpdateAsync(id, booking);
         }
 
+        /// <summary>
+        /// Marks a booking as completed and records the completion timestamp
+        /// </summary>
+        /// <param name="id">Booking ID</param>
+        /// <exception cref="KeyNotFoundException">Thrown when booking is not found</exception>
         public async Task CompleteAsync(string id)
         {
             var booking = await _repo.GetByIdAsync(id);
@@ -102,6 +165,11 @@ namespace EVChargingSystem.Application.Services
             await _repo.UpdateAsync(id, booking);
         }
 
+        /// <summary>
+        /// Generates a QR code for a booking containing essential booking information
+        /// </summary>
+        /// <param name="booking">Booking object to generate QR code for</param>
+        /// <returns>JSON serialized string containing booking data</returns>
         private string GenerateQRCode(Booking booking)
         {
             var qrData = new

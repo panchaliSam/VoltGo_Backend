@@ -1,9 +1,19 @@
+// ============================================================================
+// File: Slot.cs
+// Description: Domain entity representing a time slot for charging station reservations
+// Author: EV Charging System Team
+// Created: 2025
+// ============================================================================
+
 using System.ComponentModel.DataAnnotations;
 using MongoDB.Bson;
 using MongoDB.Bson.Serialization.Attributes;
 
 namespace EVChargingSystem.Domain.Entities
 {
+    /// <summary>
+    /// Represents a time slot for charging station reservations
+    /// </summary>
     public class Slot
     {
         [BsonId]

@@ -1,4 +1,11 @@
-﻿using Microsoft.AspNetCore.Authorization;
+﻿// ============================================================================
+// File: BookingController.cs
+// Description: API controller for booking management and mobile app operations
+// Author: EV Charging System Team
+// Created: 2025
+// ============================================================================
+
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using EVChargingSystem.Application.Interfaces;
 using EVChargingSystem.Domain.Entities;
@@ -7,14 +14,26 @@ using System.Security.Claims;
 
 namespace EVChargingSystem.API.Controllers
 {
+    /// <summary>
+    /// Controller for managing bookings with mobile app support
+    /// </summary>
     [ApiController]
     [Route("api/[controller]")]
     public class BookingController : ControllerBase
     {
         private readonly IBookingService _service;
 
+        /// <summary>
+        /// Initializes a new instance of the BookingController class
+        /// </summary>
+        /// <param name="service">Booking service for booking operations</param>
         public BookingController(IBookingService service) => _service = service;
 
+        /// <summary>
+        /// Creates a new booking reservation
+        /// </summary>
+        /// <param name="booking">Booking data</param>
+        /// <returns>Success message with booking ID</returns>
         [HttpPost]
         [Authorize]
         public async Task<IActionResult> Create([FromBody] Booking booking)
@@ -363,6 +382,9 @@ namespace EVChargingSystem.API.Controllers
         }
     }
 
+    /// <summary>
+    /// Request model for mobile booking creation
+    /// </summary>
     public class MobileBookingRequest
     {
         public string StationId { get; set; } = string.Empty;
@@ -371,11 +393,17 @@ namespace EVChargingSystem.API.Controllers
         public string? Notes { get; set; }
     }
 
+    /// <summary>
+    /// Request model for QR code scanning
+    /// </summary>
     public class QRScanRequest
     {
         public string QRCode { get; set; } = string.Empty;
     }
 
+    /// <summary>
+    /// Model representing QR code data for bookings
+    /// </summary>
     public class QRCodeData
     {
         public string BookingId { get; set; } = string.Empty;

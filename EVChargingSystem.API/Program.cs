@@ -1,4 +1,11 @@
-﻿using EVChargingSystem.Application.Interfaces;
+﻿// ============================================================================
+// File: Program.cs
+// Description: Application entry point and configuration
+// Author: EV Charging System Team
+// Created: 2025
+// ============================================================================
+
+using EVChargingSystem.Application.Interfaces;
 using EVChargingSystem.Application.Services;
 using EVChargingSystem.Infrastructure.Persistence;
 using EVChargingSystem.Infrastructure.Repositories;

@@ -1,3 +1,10 @@
+// ============================================================================
+// File: AuthController.cs
+// Description: API controller for authentication and user profile management
+// Author: EV Charging System Team
+// Created: 2025
+// ============================================================================
+
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using EVChargingSystem.Application.Interfaces;
@@ -8,6 +15,9 @@ using System.Security.Claims;
 
 namespace EVChargingSystem.API.Controllers
 {
+    /// <summary>
+    /// Controller for handling user authentication and profile operations
+    /// </summary>
     [ApiController]
     [Route("api/[controller]")]
     public class AuthController : ControllerBase
@@ -15,12 +25,22 @@ namespace EVChargingSystem.API.Controllers
         private readonly IUserService _userService;
         private readonly JwtTokenGenerator _jwt;
 
+        /// <summary>
+        /// Initializes a new instance of the AuthController class
+        /// </summary>
+        /// <param name="userService">User service for user operations</param>
+        /// <param name="jwt">JWT token generator for authentication</param>
         public AuthController(IUserService userService, JwtTokenGenerator jwt)
         {
             _userService = userService;
             _jwt = jwt;
         }
 
+        /// <summary>
+        /// Registers a new user in the system
+        /// </summary>
+        /// <param name="user">User registration data</param>
+        /// <returns>Success or error message</returns>
         [HttpPost("register")]
         [AllowAnonymous]
         public async Task<IActionResult> Register([FromBody] User user)
@@ -51,6 +71,11 @@ namespace EVChargingSystem.API.Controllers
             }
         }
 
+        /// <summary>
+        /// Authenticates a user and returns a JWT token
+        /// </summary>
+        /// <param name="login">User login credentials</param>
+        /// <returns>JWT token and user information if successful</returns>
         [HttpPost("login")]
         [AllowAnonymous]
         public async Task<IActionResult> Login([FromBody] UserLoginRequest login)
@@ -90,7 +115,10 @@ namespace EVChargingSystem.API.Controllers
             }
         }
 
-
+        /// <summary>
+        /// Retrieves the authenticated user's profile information
+        /// </summary>
+        /// <returns>User profile data</returns>
         [HttpGet("profile")]
         [Authorize]
         public async Task<IActionResult> GetProfile()
@@ -119,6 +147,11 @@ namespace EVChargingSystem.API.Controllers
             }
         }
 
+        /// <summary>
+        /// Updates the authenticated user's profile information
+        /// </summary>
+        /// <param name="userData">Updated user data</param>
+        /// <returns>Success or error message</returns>
         [HttpPut("profile")]
         [Authorize]
         public async Task<IActionResult> UpdateProfile([FromBody] User userData)
@@ -141,6 +174,10 @@ namespace EVChargingSystem.API.Controllers
             }
         }
 
+        /// <summary>
+        /// Deactivates the authenticated user's account
+        /// </summary>
+        /// <returns>Success or error message</returns>
         [HttpPatch("deactivate")]
         [Authorize]
         public async Task<IActionResult> DeactivateAccount()

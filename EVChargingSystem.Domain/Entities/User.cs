@@ -1,10 +1,20 @@
-﻿using System.ComponentModel.DataAnnotations;
+﻿// ============================================================================
+// File: User.cs
+// Description: Domain entity representing a system user (EV Owner, Station Operator, Back Office)
+// Author: EV Charging System Team
+// Created: 2025
+// ============================================================================
+
+using System.ComponentModel.DataAnnotations;
 using System.Text.Json.Serialization;
 using MongoDB.Bson;
 using MongoDB.Bson.Serialization.Attributes;
 
 namespace EVChargingSystem.Domain.Entities
 {
+    /// <summary>
+    /// Represents a user entity with role-based properties
+    /// </summary>
     [BsonIgnoreExtraElements]
     public class User
     {

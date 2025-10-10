@@ -1,9 +1,19 @@
-﻿using System.ComponentModel.DataAnnotations;
+﻿// ============================================================================
+// File: ChargingStation.cs
+// Description: Domain entity representing an electric vehicle charging station
+// Author: EV Charging System Team
+// Created: 2025
+// ============================================================================
+
+using System.ComponentModel.DataAnnotations;
 using MongoDB.Bson;
 using MongoDB.Bson.Serialization.Attributes;
 
 namespace EVChargingSystem.Domain.Entities
 {
+    /// <summary>
+    /// Represents an electric vehicle charging station entity
+    /// </summary>
     public class ChargingStation
     {
         [BsonId]

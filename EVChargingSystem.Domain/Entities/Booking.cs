@@ -1,9 +1,19 @@
-﻿using System.ComponentModel.DataAnnotations;
+﻿// ============================================================================
+// File: Booking.cs
+// Description: Domain entity representing a charging station booking/reservation
+// Author: EV Charging System Team
+// Created: 2025
+// ============================================================================
+
+using System.ComponentModel.DataAnnotations;
 using MongoDB.Bson;
 using MongoDB.Bson.Serialization.Attributes;
 
 namespace EVChargingSystem.Domain.Entities
 {
+    /// <summary>
+    /// Represents a booking/reservation for a charging station slot
+    /// </summary>
     public class Booking
     {
         [BsonId]

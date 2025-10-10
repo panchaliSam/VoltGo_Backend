@@ -1,15 +1,36 @@
-﻿using System.IdentityModel.Tokens.Jwt;
+﻿// ============================================================================
+// File: JwtTokenGenerator.cs
+// Description: Utility class for generating JWT authentication tokens
+// Author: EV Charging System Team
+// Created: 2025
+// ============================================================================
+
+using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using System.Text;
 using Microsoft.IdentityModel.Tokens;
 
 namespace EVChargingSystem.Infrastructure.Security
 {
+    /// <summary>
+    /// Utility class for generating JWT tokens for user authentication
+    /// </summary>
     public class JwtTokenGenerator
     {
         private readonly string _key;
+        
+        /// <summary>
+        /// Initializes a new instance of the JwtTokenGenerator class
+        /// </summary>
+        /// <param name="key">Secret key used for token signing</param>
         public JwtTokenGenerator(string key) => _key = key;
 
+        /// <summary>
+        /// Generates a JWT token for a user with their username and role
+        /// </summary>
+        /// <param name="username">User's username</param>
+        /// <param name="role">User's role</param>
+        /// <returns>JWT token string valid for 24 hours</returns>
         public string GenerateToken(string username, string role)
         {
             var claims = new[]

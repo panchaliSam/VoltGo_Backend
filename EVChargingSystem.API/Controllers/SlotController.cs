@@ -1,3 +1,10 @@
+// ============================================================================
+// File: SlotController.cs
+// Description: API controller for time slot management operations
+// Author: EV Charging System Team
+// Created: 2025
+// ============================================================================
+
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using EVChargingSystem.Application.Interfaces;
@@ -5,6 +12,9 @@ using EVChargingSystem.Domain.Entities;
 
 namespace EVChargingSystem.API.Controllers
 {
+    /// <summary>
+    /// Controller for managing charging time slots
+    /// </summary>
     [ApiController]
     [Route("api/[controller]")]
     [Authorize]
@@ -12,11 +22,19 @@ namespace EVChargingSystem.API.Controllers
     {
         private readonly ISlotService _slotService;
 
+        /// <summary>
+        /// Initializes a new instance of the SlotController class
+        /// </summary>
+        /// <param name="slotService">Slot service for slot operations</param>
         public SlotController(ISlotService slotService)
         {
             _slotService = slotService;
         }
 
+        /// <summary>
+        /// Retrieves all slots from the system
+        /// </summary>
+        /// <returns>Collection of all slots</returns>
         [HttpGet]
         [Authorize(Roles = "BackOffice")]
         public async Task<IActionResult> GetAll()
@@ -32,6 +50,11 @@ namespace EVChargingSystem.API.Controllers
             }
         }
 
+        /// <summary>
+        /// Retrieves a specific slot by ID
+        /// </summary>
+        /// <param name="id">Slot ID</param>
+        /// <returns>Slot object if found</returns>
         [HttpGet("{id}")]
         public async Task<IActionResult> GetById(string id)
         {
@@ -49,6 +72,11 @@ namespace EVChargingSystem.API.Controllers
             }
         }
 
+        /// <summary>
+        /// Retrieves all slots for a specific charging station
+        /// </summary>
+        /// <param name="stationId">Station ID</param>
+        /// <returns>Collection of slots for the specified station</returns>
         [HttpGet("station/{stationId}")]
         public async Task<IActionResult> GetByStationId(string stationId)
         {
@@ -63,6 +91,13 @@ namespace EVChargingSystem.API.Controllers
             }
         }
 
+        /// <summary>
+        /// Retrieves available slots for a station within a time range
+        /// </summary>
+        /// <param name="stationId">Station ID</param>
+        /// <param name="startTime">Start time of the range</param>
+        /// <param name="endTime">End time of the range</param>
+        /// <returns>Collection of available slots</returns>
         [HttpGet("available")]
         public async Task<IActionResult> GetAvailableSlots([FromQuery] string stationId, [FromQuery] DateTime startTime, [FromQuery] DateTime endTime)
         {
@@ -77,6 +112,11 @@ namespace EVChargingSystem.API.Controllers
             }
         }
 
+        /// <summary>
+        /// Creates a new time slot for a charging station
+        /// </summary>
+        /// <param name="slot">Slot data to create</param>
+        /// <returns>Created slot object</returns>
         [HttpPost]
         [Authorize(Roles = "BackOffice")]
         public async Task<IActionResult> Create([FromBody] Slot slot)
@@ -99,6 +139,12 @@ namespace EVChargingSystem.API.Controllers
             }
         }
 
+        /// <summary>
+        /// Updates an existing slot
+        /// </summary>
+        /// <param name="id">Slot ID</param>
+        /// <param name="slot">Updated slot data</param>
+        /// <returns>Updated slot object</returns>
         [HttpPut("{id}")]
         [Authorize(Roles = "BackOffice")]
         public async Task<IActionResult> Update(string id, [FromBody] Slot slot)
@@ -121,6 +167,11 @@ namespace EVChargingSystem.API.Controllers
             }
         }
 
+        /// <summary>
+        /// Deletes a slot from the system
+        /// </summary>
+        /// <param name="id">Slot ID</param>
+        /// <returns>Success message</returns>
         [HttpDelete("{id}")]
         [Authorize(Roles = "BackOffice")]
         public async Task<IActionResult> Delete(string id)

@@ -1,0 +1,1214 @@
+{
+  "info": {
+    "name": "EV Charging System API - Updated",
+    "description": "Complete API collection for EV Charging Station Booking System (Cleaned & Consolidated)",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "version": "2.0.0"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "https://localhost:5001",
+      "type": "string"
+    },
+    {
+      "key": "token",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "userId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "stationId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "slotId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "bookingId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "ownerNIC",
+      "value": "123456789V",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "🔐 Authentication",
+      "item": [
+        {
+          "name": "Register BackOffice User",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"admin@evcharging.com\",\n  \"phone\": \"+94771234567\",\n  \"password\": \"Admin@123\",\n  \"role\": \"BackOffice\",\n  \"isActive\": true\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/register",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "auth", "register"]
+            },
+            "description": "Register a BackOffice administrator user"
+          }
+        },
+        {
+          "name": "Register EV Owner",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"john@email.com\",\n  \"phone\": \"+94771234568\",\n  \"password\": \"John@123\",\n  \"role\": \"EVOwner\",\n  \"nic\": \"123456789V\",\n  \"fullName\": \"John Silva\",\n  \"address\": \"123 Main Street, Colombo\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/register",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "auth", "register"]
+            },
+            "description": "Register an EV Owner with NIC as primary key"
+          }
+        },
+        {
+          "name": "Register Station Operator",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"operator@station.com\",\n  \"phone\": \"+94771234569\",\n  \"password\": \"Operator@123\",\n  \"role\": \"StationOperator\",\n  \"isActive\": true\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/register",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "auth", "register"]
+            },
+            "description": "Register a Station Operator"
+          }
+        },
+        {
+          "name": "Login (Auto-save Token)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "    const response = pm.response.json();",
+                  "    pm.collectionVariables.set('token', response.token);",
+                  "    pm.collectionVariables.set('userId', response.user.id);",
+                  "    if (response.user.nic) {",
+                  "        pm.collectionVariables.set('ownerNIC', response.user.nic);",
+                  "    }",
+                  "    console.log('✅ Token saved:', response.token);",
+                  "    console.log('✅ User ID saved:', response.user.id);",
+                  "    console.log('✅ Role:', response.role);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"john@email.com\",\n  \"password\": \"John@123\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "auth", "login"]
+            },
+            "description": "Login and automatically save JWT token"
+          }
+        },
+        {
+          "name": "Get Profile",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/profile",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "auth", "profile"]
+            },
+            "description": "Get current user profile"
+          }
+        },
+        {
+          "name": "Update Profile",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"updated@example.com\",\n  \"phone\": \"+94771234570\",\n  \"fullName\": \"John Silva Updated\",\n  \"address\": \"456 New Street, Colombo\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/profile",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "auth", "profile"]
+            },
+            "description": "Update current user profile"
+          }
+        },
+        {
+          "name": "Deactivate Account",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/deactivate",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "auth", "deactivate"]
+            },
+            "description": "Deactivate own account (can be reactivated by BackOffice)"
+          }
+        }
+      ]
+    },
+    {
+      "name": "👥 User Management (BackOffice Only)",
+      "item": [
+        {
+          "name": "Get All Users",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/users",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "users"]
+            },
+            "description": "Get all users (BackOffice only)"
+          }
+        },
+        {
+          "name": "Get User by ID",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/users/{{userId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "users", "{{userId}}"]
+            },
+            "description": "Get specific user by ID (BackOffice only)"
+          }
+        },
+        {
+          "name": "Update User",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"updated@example.com\",\n  \"phone\": \"+94771234570\",\n  \"role\": \"StationOperator\",\n  \"isActive\": true\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/users/{{userId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "users", "{{userId}}"]
+            },
+            "description": "Update user (BackOffice only)"
+          }
+        },
+        {
+          "name": "Delete User",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/users/{{userId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "users", "{{userId}}"]
+            },
+            "description": "Delete user (BackOffice only)"
+          }
+        }
+      ]
+    },
+    {
+      "name": "⚡ Charging Stations",
+      "item": [
+        {
+          "name": "Create Station",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "    console.log('✅ Station created successfully');",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Colombo Central Charging Hub\",\n  \"type\": \"DC\",\n  \"location\": \"Colombo 03, Near Independence Square\",\n  \"availableSlots\": 8,\n  \"isActive\": true\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/station",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "station"]
+            },
+            "description": "Create charging station (BackOffice only)"
+          }
+        },
+        {
+          "name": "Get All Stations",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/station",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "station"]
+            },
+            "description": "Get all charging stations (Public access)"
+          }
+        },
+        {
+          "name": "Get Station by ID",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/station/{{stationId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "station", "{{stationId}}"]
+            },
+            "description": "Get specific station details (Public access)"
+          }
+        },
+        {
+          "name": "Update Station",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Colombo Central Charging Hub - Updated\",\n  \"type\": \"DC\",\n  \"location\": \"Colombo 03, Near Independence Square\",\n  \"availableSlots\": 10,\n  \"isActive\": true\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/station/{{stationId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "station", "{{stationId}}"]
+            },
+            "description": "Update station details (BackOffice only)"
+          }
+        },
+        {
+          "name": "Deactivate Station",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/station/{{stationId}}/deactivate",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "station", "{{stationId}}", "deactivate"]
+            },
+            "description": "Deactivate station (BackOffice only, fails if active bookings exist)"
+          }
+        },
+        {
+          "name": "Delete Station",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/station/{{stationId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "station", "{{stationId}}"]
+            },
+            "description": "Delete station (BackOffice only)"
+          }
+        }
+      ]
+    },
+    {
+      "name": "⏰ Time Slots",
+      "item": [
+        {
+          "name": "Create Slot",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 201) {",
+                  "    const response = pm.response.json();",
+                  "    pm.collectionVariables.set('slotId', response.id);",
+                  "    console.log('✅ Slot ID saved:', response.id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reservationDate\": \"2025-10-15T00:00:00Z\",\n  \"startTime\": \"2025-10-15T08:00:00Z\",\n  \"endTime\": \"2025-10-15T10:00:00Z\",\n  \"description\": \"Morning Slot - 2 hours\",\n  \"isAvailable\": true,\n  \"stationId\": \"{{stationId}}\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/slot",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "slot"]
+            },
+            "description": "Create time slot (BackOffice only)"
+          }
+        },
+        {
+          "name": "Get All Slots",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/slot",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "slot"]
+            },
+            "description": "Get all slots (BackOffice only)"
+          }
+        },
+        {
+          "name": "Get Slots by Station",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/slot/station/{{stationId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "slot", "station", "{{stationId}}"]
+            },
+            "description": "Get slots for specific station"
+          }
+        },
+        {
+          "name": "Get Available Slots",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/slot/available?stationId={{stationId}}&startTime=2025-10-15T08:00:00Z&endTime=2025-10-15T18:00:00Z",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "slot", "available"],
+              "query": [
+                {
+                  "key": "stationId",
+                  "value": "{{stationId}}"
+                },
+                {
+                  "key": "startTime",
+                  "value": "2025-10-15T08:00:00Z"
+                },
+                {
+                  "key": "endTime",
+                  "value": "2025-10-15T18:00:00Z"
+                }
+              ]
+            },
+            "description": "Get available slots for booking within time range"
+          }
+        },
+        {
+          "name": "Update Slot",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reservationDate\": \"2025-10-15T00:00:00Z\",\n  \"startTime\": \"2025-10-15T09:00:00Z\",\n  \"endTime\": \"2025-10-15T11:00:00Z\",\n  \"description\": \"Updated Morning Slot - 2 hours\",\n  \"isAvailable\": false,\n  \"stationId\": \"{{stationId}}\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/slot/{{slotId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "slot", "{{slotId}}"]
+            },
+            "description": "Update slot (BackOffice only)"
+          }
+        },
+        {
+          "name": "Delete Slot",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/slot/{{slotId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "slot", "{{slotId}}"]
+            },
+            "description": "Delete slot (BackOffice only)"
+          }
+        }
+      ]
+    },
+    {
+      "name": "📅 Bookings (Web Interface)",
+      "item": [
+        {
+          "name": "Create Booking",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "    const response = pm.response.json();",
+                  "    pm.collectionVariables.set('bookingId', response.bookingId);",
+                  "    console.log('✅ Booking ID saved:', response.bookingId);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ownerNIC\": \"{{ownerNIC}}\",\n  \"stationId\": \"{{stationId}}\",\n  \"slotId\": \"{{slotId}}\",\n  \"reservationDate\": \"2025-10-15T08:00:00Z\",\n  \"status\": \"Pending\",\n  \"notes\": \"Tesla Model 3 charging session\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/booking",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "booking"]
+            },
+            "description": "Create booking (must be within 7 days)"
+          }
+        },
+        {
+          "name": "Get All Bookings",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/booking",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "booking"]
+            },
+            "description": "Get all bookings (Backoffice/Operator only)"
+          }
+        },
+        {
+          "name": "Get Booking by ID",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/booking/{{bookingId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "booking", "{{bookingId}}"]
+            },
+            "description": "Get specific booking details"
+          }
+        },
+        {
+          "name": "Get Bookings by Owner NIC",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/booking/owner/{{ownerNIC}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "booking", "owner", "{{ownerNIC}}"]
+            },
+            "description": "Get all bookings for specific EV owner"
+          }
+        },
+        {
+          "name": "Get Bookings by Station",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/booking/station/{{stationId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "booking", "station", "{{stationId}}"]
+            },
+            "description": "Get all bookings for specific station"
+          }
+        },
+        {
+          "name": "Update Booking",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ownerNIC\": \"{{ownerNIC}}\",\n  \"stationId\": \"{{stationId}}\",\n  \"slotId\": \"{{slotId}}\",\n  \"reservationDate\": \"2025-10-15T10:00:00Z\",\n  \"status\": \"Pending\",\n  \"notes\": \"Updated time\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/booking/{{bookingId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "booking", "{{bookingId}}"]
+            },
+            "description": "Update booking (at least 12 hours before reservation)"
+          }
+        },
+        {
+          "name": "Cancel Booking",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/booking/{{bookingId}}/cancel",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "booking", "{{bookingId}}", "cancel"]
+            },
+            "description": "Cancel booking (at least 12 hours before reservation)"
+          }
+        },
+        {
+          "name": "Confirm Booking",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/booking/{{bookingId}}/confirm",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "booking", "{{bookingId}}", "confirm"]
+            },
+            "description": "Confirm booking (Backoffice/Operator only)"
+          }
+        },
+        {
+          "name": "Complete Booking",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/booking/{{bookingId}}/complete",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "booking", "{{bookingId}}", "complete"]
+            },
+            "description": "Mark booking as completed (Backoffice/Operator only)"
+          }
+        }
+      ]
+    },
+    {
+      "name": "📱 Mobile App - EV Owner",
+      "item": [
+        {
+          "name": "Get My Bookings",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/booking/mobile/owner/{{ownerNIC}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "booking", "mobile", "owner", "{{ownerNIC}}"]
+            },
+            "description": "Get EV owner's bookings (Mobile)"
+          }
+        },
+        {
+          "name": "Create Mobile Booking",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "    const response = pm.response.json();",
+                  "    pm.collectionVariables.set('bookingId', response.bookingId);",
+                  "    console.log('✅ Mobile Booking created:', response.bookingId);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"stationId\": \"{{stationId}}\",\n  \"slotId\": \"{{slotId}}\",\n  \"reservationDate\": \"2025-10-15T08:00:00Z\",\n  \"notes\": \"Fast charging needed for long trip\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/booking/mobile/create",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "booking", "mobile", "create"]
+            },
+            "description": "Create booking from mobile app (auto-uses logged-in user's NIC)"
+          }
+        },
+        {
+          "name": "Update Mobile Booking",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"stationId\": \"{{stationId}}\",\n  \"slotId\": \"{{slotId}}\",\n  \"reservationDate\": \"2025-10-15T10:00:00Z\",\n  \"notes\": \"Updated time\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/booking/mobile/{{bookingId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "booking", "mobile", "{{bookingId}}"]
+            },
+            "description": "Update own booking (at least 12 hours before reservation)"
+          }
+        },
+        {
+          "name": "Cancel Mobile Booking",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/booking/mobile/{{bookingId}}/cancel",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "booking", "mobile", "{{bookingId}}", "cancel"]
+            },
+            "description": "Cancel own booking (at least 12 hours before reservation)"
+          }
+        },
+        {
+          "name": "Confirm Mobile Booking",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/booking/mobile/{{bookingId}}/confirm",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "booking", "mobile", "{{bookingId}}", "confirm"]
+            },
+            "description": "Confirm booking and generate QR code"
+          }
+        }
+      ]
+    },
+    {
+      "name": "📱 Mobile App - Station Operator",
+      "item": [
+        {
+          "name": "Scan QR Code",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"qrCode\": \"eyJCb29raW5nSWQiOiI2NzBhYmM...\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/booking/mobile/scan-qr",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "booking", "mobile", "scan-qr"]
+            },
+            "description": "Scan and verify booking QR code (Operator only)"
+          }
+        },
+        {
+          "name": "Finalize Booking",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/booking/mobile/{{bookingId}}/finalize",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "booking", "mobile", "{{bookingId}}", "finalize"]
+            },
+            "description": "Finalize booking after charging complete (Operator only)"
+          }
+        }
+      ]
+    },
+    {
+      "name": "📊 Dashboard",
+      "item": [
+        {
+          "name": "Get EV Owner Stats",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/dashboard/ev-owner/stats",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "dashboard", "ev-owner", "stats"]
+            },
+            "description": "Get EV owner dashboard statistics"
+          }
+        },
+        {
+          "name": "Get Nearby Stations",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/dashboard/stations/nearby?latitude=6.9271&longitude=79.8612&radius=10",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "dashboard", "stations", "nearby"],
+              "query": [
+                {
+                  "key": "latitude",
+                  "value": "6.9271",
+                  "description": "Latitude (Colombo)"
+                },
+                {
+                  "key": "longitude",
+                  "value": "79.8612",
+                  "description": "Longitude (Colombo)"
+                },
+                {
+                  "key": "radius",
+                  "value": "10",
+                  "description": "Radius in km"
+                }
+              ]
+            },
+            "description": "Get nearby charging stations"
+          }
+        },
+        {
+          "name": "Get Operator Stats",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/dashboard/operator/stats",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "dashboard", "operator", "stats"]
+            },
+            "description": "Get operator/admin dashboard statistics"
+          }
+        }
+      ]
+    },
+    {
+      "name": "🧪 Complete Test Flows",
+      "item": [
+        {
+          "name": "1️⃣ EV Owner Journey",
+          "item": [
+            {
+              "name": "Step 1: Register EV Owner",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"email\": \"testowner@email.com\",\n  \"phone\": \"+94771234570\",\n  \"password\": \"TestOwner@123\",\n  \"role\": \"EVOwner\",\n  \"nic\": \"987654321V\",\n  \"fullName\": \"Test Owner\",\n  \"address\": \"Test Address, Colombo\"\n}"
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/auth/register",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["api", "auth", "register"]
+                }
+              }
+            },
+            {
+              "name": "Step 2: Login as EV Owner",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "if (pm.response.code === 200) {",
+                      "    const response = pm.response.json();",
+                      "    pm.collectionVariables.set('token', response.token);",
+                      "    pm.collectionVariables.set('ownerNIC', response.user.nic);",
+                      "    console.log('✅ EV Owner logged in');",
+                      "}"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"email\": \"testowner@email.com\",\n  \"password\": \"TestOwner@123\"\n}"
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/auth/login",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["api", "auth", "login"]
+                }
+              }
+            },
+            {
+              "name": "Step 3: View Available Stations",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/station",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["api", "station"]
+                }
+              }
+            },
+            {
+              "name": "Step 4: View Available Slots",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/slot/available?stationId={{stationId}}&startTime=2025-10-15T08:00:00Z&endTime=2025-10-15T18:00:00Z",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["api", "slot", "available"],
+                  "query": [
+                    {
+                      "key": "stationId",
+                      "value": "{{stationId}}"
+                    },
+                    {
+                      "key": "startTime",
+                      "value": "2025-10-15T08:00:00Z"
+                    },
+                    {
+                      "key": "endTime",
+                      "value": "2025-10-15T18:00:00Z"
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "name": "Step 5: Create Booking (Mobile)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "if (pm.response.code === 200) {",
+                      "    const response = pm.response.json();",
+                      "    pm.collectionVariables.set('bookingId', response.bookingId);",
+                      "    console.log('✅ Booking created:', response.bookingId);",
+                      "}"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{token}}"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"stationId\": \"{{stationId}}\",\n  \"slotId\": \"{{slotId}}\",\n  \"reservationDate\": \"2025-10-15T08:00:00Z\",\n  \"notes\": \"Test booking\"\n}"
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/booking/mobile/create",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["api", "booking", "mobile", "create"]
+                }
+              }
+            },
+            {
+              "name": "Step 6: Confirm Booking & Get QR",
+              "request": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/booking/mobile/{{bookingId}}/confirm",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["api", "booking", "mobile", "{{bookingId}}", "confirm"]
+                }
+              }
+            },
+            {
+              "name": "Step 7: View Dashboard Stats",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/dashboard/ev-owner/stats",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["api", "dashboard", "ev-owner", "stats"]
+                }
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
+
+
+
+
