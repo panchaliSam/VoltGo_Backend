@@ -6,6 +6,7 @@
 // ============================================================================
 
 using EVChargingSystem.Domain.Entities;
+using MongoDB.Driver;
 
 namespace EVChargingSystem.Application.Interfaces
 {
@@ -59,5 +60,7 @@ namespace EVChargingSystem.Application.Interfaces
         /// </summary>
         /// <param name="id">User ID</param>
         Task DeleteAsync(string id);
+        
+        Task<bool> PartialUpdateAsync(string id, UpdateDefinition<User> update);
     }
 }

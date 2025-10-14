@@ -5,6 +5,7 @@
 // Created: 2025
 // ============================================================================
 
+using System;
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using System.Text;
@@ -26,17 +27,19 @@ namespace EVChargingSystem.Infrastructure.Security
         public JwtTokenGenerator(string key) => _key = key;
 
         /// <summary>
-        /// Generates a JWT token for a user with their username and role
+        /// Generates a JWT token for a user with their username, role, and NIC number
         /// </summary>
         /// <param name="username">User's username</param>
         /// <param name="role">User's role</param>
+        /// <param name="nic">User's NIC number</param>
         /// <returns>JWT token string valid for 24 hours</returns>
-        public string GenerateToken(string username, string role)
+        public string GenerateToken(string userId, string role, string? nic)
         {
             var claims = new[]
             {
-                new Claim(ClaimTypes.Name, username),
-                new Claim(ClaimTypes.Role, role)
+                new Claim("UserId", userId),
+                new Claim("Role", role),
+                new Claim("NIC", nic ?? string.Empty),
             };
 
             var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(_key));
