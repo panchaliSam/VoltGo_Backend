@@ -91,10 +91,11 @@ namespace EVChargingSystem.API.Controllers
                 user.LastLoginAt = DateTime.UtcNow;
                 await _userService.UpdateAsync(user.Id, user);
 
-                var token = _jwt.GenerateToken(user.Id, user.Role);
+                var token = _jwt.GenerateToken(user.Id, user.Role, user.NIC);
                 var response = new { 
                     token, 
                     role = user.Role,
+                    nic = user.NIC,
                     user = new { 
                         user.Id, 
                         user.Email, 
