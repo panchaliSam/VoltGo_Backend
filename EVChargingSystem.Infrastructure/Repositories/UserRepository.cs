@@ -80,5 +80,12 @@ namespace EVChargingSystem.Infrastructure.Repositories
         /// <param name="id">User ID</param>
         public async Task DeleteAsync(string id) =>
             await _users.DeleteOneAsync(u => u.Id == id);
+
+        public async Task<bool> PartialUpdateAsync(string id, UpdateDefinition<User> update)
+        {
+            var filter = Builders<User>.Filter.Eq(u => u.Id, id);
+            var result = await _users.UpdateOneAsync(filter, update);
+            return result.MatchedCount > 0;
+        }
     }
 }

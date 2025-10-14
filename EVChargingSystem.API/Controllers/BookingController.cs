@@ -40,6 +40,16 @@ namespace EVChargingSystem.API.Controllers
         {
             try
             {
+                // Extract NIC from JWT claims
+                var nic = User.FindFirst("nic")?.Value;
+                Console.WriteLine($"[BookingController] Token NIC claim: '{nic}'");
+                if (string.IsNullOrEmpty(nic))
+                {
+                    return Unauthorized(new { message = "Invalid or missing NIC in token" });
+                }
+
+                booking.OwnerNIC = nic;
+
                 if (!booking.IsWithin7Days)
                 {
                     return BadRequest(new { message = "Reservation must be within 7 days from booking date" });
@@ -152,13 +162,21 @@ namespace EVChargingSystem.API.Controllers
         }
 
         // Mobile-specific endpoints for EV owners
-        [HttpGet("mobile/owner/{nic}")]
+        [HttpGet("mobile")]
         [Authorize]
-        public async Task<IActionResult> GetOwnerBookings(string nic)
+        public async Task<IActionResult> GetOwnerBookings()
         {
             try
             {
+                // ✅ Extract NIC from token
+                var nic = User.FindFirst("NIC")?.Value;
+
+                if (string.IsNullOrWhiteSpace(nic))
+                    return Unauthorized(new { message = "Invalid token: NIC claim missing." });
+
+                // ✅ Call service layer
                 var bookings = await _service.GetByOwnerNICAsync(nic);
+
                 return Ok(bookings);
             }
             catch (Exception ex)
@@ -173,7 +191,8 @@ namespace EVChargingSystem.API.Controllers
         {
             try
             {
-                var nic = User.FindFirst(ClaimTypes.Name)?.Value;
+                var nic = User.FindFirst("nic")?.Value;
+                Console.WriteLine($"[BookingController] Token NIC claim: '{nic}'");
                 if (string.IsNullOrEmpty(nic))
                 {
                     return Unauthorized(new { message = "Invalid token" });
@@ -210,7 +229,8 @@ namespace EVChargingSystem.API.Controllers
         {
             try
             {
-                var nic = User.FindFirst(ClaimTypes.Name)?.Value;
+                var nic = User.FindFirst("nic")?.Value;
+                Console.WriteLine($"[BookingController] Token NIC claim: '{nic}'");
                 if (string.IsNullOrEmpty(nic))
                 {
                     return Unauthorized(new { message = "Invalid token" });
@@ -252,7 +272,8 @@ namespace EVChargingSystem.API.Controllers
         {
             try
             {
-                var nic = User.FindFirst(ClaimTypes.Name)?.Value;
+                var nic = User.FindFirst("nic")?.Value;
+                Console.WriteLine($"[BookingController] Token NIC claim: '{nic}'");
                 if (string.IsNullOrEmpty(nic))
                 {
                     return Unauthorized(new { message = "Invalid token" });
@@ -289,7 +310,8 @@ namespace EVChargingSystem.API.Controllers
         {
             try
             {
-                var nic = User.FindFirst(ClaimTypes.Name)?.Value;
+                var nic = User.FindFirst("nic")?.Value;
+                Console.WriteLine($"[BookingController] Token NIC claim: '{nic}'");
                 if (string.IsNullOrEmpty(nic))
                 {
                     return Unauthorized(new { message = "Invalid token" });

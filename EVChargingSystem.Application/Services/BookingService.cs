@@ -8,6 +8,7 @@
 using EVChargingSystem.Application.Interfaces;
 using EVChargingSystem.Domain.Entities;
 using System.Text.Json;
+using Microsoft.Extensions.Logging;
 
 namespace EVChargingSystem.Application.Services
 {
@@ -19,6 +20,7 @@ namespace EVChargingSystem.Application.Services
         private readonly IBookingRepository _repo;
         private readonly IStationRepository _stationRepo;
         private readonly IUserRepository _ownerRepo;
+        private readonly ILogger<BookingService> _logger;
 
         /// <summary>
         /// Initializes a new instance of the BookingService class
@@ -26,11 +28,13 @@ namespace EVChargingSystem.Application.Services
         /// <param name="repo">Booking repository for data access</param>
         /// <param name="stationRepo">Station repository for validation checks</param>
         /// <param name="ownerRepo">User repository for EV owner validation</param>
-        public BookingService(IBookingRepository repo, IStationRepository stationRepo, IUserRepository ownerRepo)
+        /// <param name="logger">Logger instance for logging</param>
+        public BookingService(IBookingRepository repo, IStationRepository stationRepo, IUserRepository ownerRepo, ILogger<BookingService> logger)
         {
             _repo = repo;
             _stationRepo = stationRepo;
             _ownerRepo = ownerRepo;
+            _logger = logger;
         }
 
         /// <summary>
@@ -80,8 +84,14 @@ namespace EVChargingSystem.Application.Services
 
             // Validate that the owner exists and is active
             var owner = await _ownerRepo.GetByNICAsync(booking.OwnerNIC);
-            if (owner == null || !owner.IsActive)
-                throw new InvalidOperationException("EV Owner not found or inactive.");
+            _logger.LogInformation("Owner lookup for NIC {NIC}: Found={Found}", booking.OwnerNIC, owner != null);
+            if (owner == null)
+                throw new InvalidOperationException("EV Owner not found.");
+            
+            _logger.LogInformation("Owner {NIC} IsActive={IsActive}", booking.OwnerNIC, owner.IsActive);
+
+            if (!owner.IsActive)
+                throw new InvalidOperationException("EV Owner is inactive.");
 
             // Check if station has available slots
             var existingBookings = await _repo.GetByStationIdAsync(booking.StationId);
