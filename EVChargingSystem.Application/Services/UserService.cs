@@ -8,6 +8,8 @@
 using EVChargingSystem.Application.Interfaces;
 using EVChargingSystem.Domain.Entities;
 using BCrypt.Net;
+using EVChargingSystem.Application.DTOs;
+using MongoDB.Driver;
 
 namespace EVChargingSystem.Application.Services
 {
@@ -113,5 +115,42 @@ namespace EVChargingSystem.Application.Services
                 await _repo.UpdateAsync(user.Id, user);
             }
         }
+
+        public async Task UpdateProfileAsync(string userId, UpdateProfileRequest request)
+        {
+            var existingUser = await _repo.GetByIdAsync(userId);
+            if (existingUser == null) throw new KeyNotFoundException("User not found.");
+
+            var updates = new List<UpdateDefinition<User>>();
+
+            // Only set fields that are provided (null = don't change)
+            if (request.Email is not null)
+                updates.Add(Builders<User>.Update.Set(u => u.Email, request.Email));
+
+            if (request.Phone is not null)
+                updates.Add(Builders<User>.Update.Set(u => u.Phone, request.Phone));
+
+            if (request.FullName is not null)
+                updates.Add(Builders<User>.Update.Set(u => u.FullName, request.FullName));
+
+            if (request.Address is not null)
+                updates.Add(Builders<User>.Update.Set(u => u.Address, request.Address));
+
+            // Password: change only when provided & non-empty
+            if (!string.IsNullOrWhiteSpace(request.Password))
+            {
+                var hash = BCrypt.Net.BCrypt.HashPassword(request.Password);
+                updates.Add(Builders<User>.Update.Set(u => u.PasswordHash, hash));
+
+                // Optional: if you still keep a legacy plaintext field and want it gone:
+                // updates.Add(Builders<User>.Update.Unset(u => u.Password));
+            }
+
+            if (updates.Count == 0) return;
+
+            var ok = await _repo.PartialUpdateAsync(userId, Builders<User>.Update.Combine(updates));
+            if (!ok) throw new KeyNotFoundException("User not found.");
+        }
+
     }
 }

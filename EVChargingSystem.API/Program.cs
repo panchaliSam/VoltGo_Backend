@@ -64,7 +64,8 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
             ValidateLifetime = true,
             ValidateIssuerSigningKey = true,
             ClockSkew = TimeSpan.Zero,
-            IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtKey!))
+            IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtKey!)),
+            NameClaimType = "UserId"
         };
         
         // Add event handlers for debugging
@@ -77,7 +78,10 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
             },
             OnTokenValidated = context =>
             {
-                Console.WriteLine($" Token validated for user: {context.Principal?.Identity?.Name}");
+                var userId = context.Principal?.FindFirst("UserId")?.Value ?? "(no UserId)";
+                var role = context.Principal?.FindFirst("Role")?.Value ?? "(no Role)";
+                var nic = context.Principal?.FindFirst("NIC")?.Value ?? "(no NIC)";
+                Console.WriteLine($" Token validated. UserId={userId}, Role={role}, NIC={nic}");
                 return Task.CompletedTask;
             },
             OnChallenge = context =>
