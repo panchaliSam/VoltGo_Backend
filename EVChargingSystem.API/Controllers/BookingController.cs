@@ -162,13 +162,21 @@ namespace EVChargingSystem.API.Controllers
         }
 
         // Mobile-specific endpoints for EV owners
-        [HttpGet("mobile/owner/{nic}")]
+        [HttpGet("mobile")]
         [Authorize]
-        public async Task<IActionResult> GetOwnerBookings(string nic)
+        public async Task<IActionResult> GetOwnerBookings()
         {
             try
             {
+                // ✅ Extract NIC from token
+                var nic = User.FindFirst("NIC")?.Value;
+
+                if (string.IsNullOrWhiteSpace(nic))
+                    return Unauthorized(new { message = "Invalid token: NIC claim missing." });
+
+                // ✅ Call service layer
                 var bookings = await _service.GetByOwnerNICAsync(nic);
+
                 return Ok(bookings);
             }
             catch (Exception ex)
