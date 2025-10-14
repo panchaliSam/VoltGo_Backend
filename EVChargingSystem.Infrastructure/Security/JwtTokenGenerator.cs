@@ -33,13 +33,13 @@ namespace EVChargingSystem.Infrastructure.Security
         /// <param name="role">User's role</param>
         /// <param name="nic">User's NIC number</param>
         /// <returns>JWT token string valid for 24 hours</returns>
-        public string GenerateToken(string username, string role, string? nic)
+        public string GenerateToken(string userId, string role, string? nic)
         {
             var claims = new[]
             {
-                new Claim(ClaimTypes.Name, username),
-                new Claim(ClaimTypes.Role, role),
-                new Claim("nic", nic ?? string.Empty),
+                new Claim("UserId", userId),
+                new Claim("Role", role),
+                new Claim("NIC", nic ?? string.Empty),
             };
 
             var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(_key));

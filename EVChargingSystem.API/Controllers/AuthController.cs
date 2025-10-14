@@ -5,6 +5,7 @@
 // Created: 2025
 // ============================================================================
 
+using System.IdentityModel.Tokens.Jwt;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using EVChargingSystem.Application.Interfaces;
@@ -94,18 +95,7 @@ namespace EVChargingSystem.API.Controllers
                 var token = _jwt.GenerateToken(user.Id, user.Role, user.NIC);
                 var response = new { 
                     token, 
-                    role = user.Role,
-                    nic = user.NIC,
-                    user = new { 
-                        user.Id, 
-                        user.Email, 
-                        user.Phone, 
-                        user.Role,
-                        user.IsActive,
-                        user.NIC,
-                        user.FullName,
-                        user.Address
-                    }
+                    role = user.Role
                 };
 
                 return Ok(response);
@@ -159,21 +149,47 @@ namespace EVChargingSystem.API.Controllers
         {
             try
             {
-                var userId = User.FindFirst(ClaimTypes.Name)?.Value;
-                
-                if (string.IsNullOrEmpty(userId))
-                {
-                    return Unauthorized(new { message = "Invalid token" });
-                }
+                // 1) Extract the user id from JWT (matches your JwtTokenGenerator)
+                var userId = User.FindFirst("UserId")?.Value
+                             ?? User.FindFirst(ClaimTypes.NameIdentifier)?.Value
+                             ?? User.FindFirst(JwtRegisteredClaimNames.Sub)?.Value;
 
+                if (string.IsNullOrWhiteSpace(userId))
+                    return Unauthorized(new { message = "Invalid token: UserId claim is missing." });
+
+                // 2) (Optional) Prevent changing immutable/sensitive fields via this endpoint
+                //    You can map to a DTO instead. Here we null-out things we don't want updated.
+                userData.Id = userId;              // enforce target id
+                userData.PasswordHash = "";        // never accept from client
+                userData.Password = "";            // ignore password here (use a separate endpoint)
+                userData.Role = null;              // do not allow role changes here
+                userData.NIC = null;               // if you don't want NIC to be editable here
+
+                // 3) Update
                 await _userService.UpdateAsync(userId, userData);
-                return Ok(new { message = "Profile updated successfully" });
+
+                // 4) Return a clean response (no secrets)
+                return Ok(new
+                {
+                    message = "Profile updated successfully",
+                    user = new
+                    {
+                        id = userId,
+                        email = userData.Email,
+                        phone = userData.Phone,
+                        isActive = userData.IsActive,
+                        fullName = userData.FullName,
+                        address = userData.Address,
+                        updatedAt = DateTime.UtcNow
+                    }
+                });
             }
             catch (Exception ex)
             {
                 return BadRequest(new { message = ex.Message });
             }
         }
+
 
         /// <summary>
         /// Deactivates the authenticated user's account
