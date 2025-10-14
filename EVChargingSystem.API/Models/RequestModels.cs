@@ -5,6 +5,8 @@
 // Created: 2025
 // ============================================================================
 
+using System.ComponentModel.DataAnnotations;
+
 namespace EVChargingSystem.API.Models
 {
     /// <summary>
@@ -22,6 +24,20 @@ namespace EVChargingSystem.API.Models
     {
         public string Email { get; set; } = string.Empty;
         public string Password { get; set; } = string.Empty;
+    }
+    public class UpdateProfileRequest
+    {
+        [Required, EmailAddress]
+        public string Email { get; set; } = string.Empty;
+
+        [Required]
+        public string Phone { get; set; } = string.Empty;
+
+        // Optional: when present, will be hashed into PasswordHash
+        public string? Password { get; set; }
+
+        public string? FullName { get; set; }
+        public string? Address { get; set; }
     }
 }
 

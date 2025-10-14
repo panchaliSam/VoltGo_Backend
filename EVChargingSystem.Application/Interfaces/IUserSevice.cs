@@ -5,6 +5,7 @@
 // Created: 2025
 // ============================================================================
 
+using EVChargingSystem.Application.DTOs;
 using EVChargingSystem.Domain.Entities;
 
 namespace EVChargingSystem.Application.Interfaces
@@ -73,6 +74,8 @@ namespace EVChargingSystem.Application.Interfaces
         /// </summary>
         /// <param name="id">User ID</param>
         Task DeactivateAsync(string id);
+        
+        Task UpdateProfileAsync(string userId, UpdateProfileRequest request);
     }
 }
 

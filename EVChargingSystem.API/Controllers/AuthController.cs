@@ -13,6 +13,7 @@ using EVChargingSystem.Domain.Entities;
 using EVChargingSystem.Infrastructure.Security;
 using EVChargingSystem.API.Models;
 using System.Security.Claims;
+using UpdateProfileRequest = EVChargingSystem.Application.DTOs.UpdateProfileRequest;
 
 namespace EVChargingSystem.API.Controllers
 {
@@ -116,8 +117,7 @@ namespace EVChargingSystem.API.Controllers
         {
             try
             {
-                var userId = User.FindFirst(ClaimTypes.Name)?.Value;
-                var role = User.FindFirst(ClaimTypes.Role)?.Value;
+                var userId = User.FindFirst("UserId")?.Value;
                 
                 if (string.IsNullOrEmpty(userId))
                 {
@@ -143,13 +143,13 @@ namespace EVChargingSystem.API.Controllers
         /// </summary>
         /// <param name="userData">Updated user data</param>
         /// <returns>Success or error message</returns>
-        [HttpPut("profile")]
+        // EVChargingSystem.API/Controllers/UsersController.cs
+        [HttpPatch("profile")]
         [Authorize]
-        public async Task<IActionResult> UpdateProfile([FromBody] User userData)
+        public async Task<IActionResult> UpdateProfile([FromBody] UpdateProfileRequest request)
         {
             try
             {
-                // 1) Extract the user id from JWT (matches your JwtTokenGenerator)
                 var userId = User.FindFirst("UserId")?.Value
                              ?? User.FindFirst(ClaimTypes.NameIdentifier)?.Value
                              ?? User.FindFirst(JwtRegisteredClaimNames.Sub)?.Value;
@@ -157,39 +157,15 @@ namespace EVChargingSystem.API.Controllers
                 if (string.IsNullOrWhiteSpace(userId))
                     return Unauthorized(new { message = "Invalid token: UserId claim is missing." });
 
-                // 2) (Optional) Prevent changing immutable/sensitive fields via this endpoint
-                //    You can map to a DTO instead. Here we null-out things we don't want updated.
-                userData.Id = userId;              // enforce target id
-                userData.PasswordHash = "";        // never accept from client
-                userData.Password = "";            // ignore password here (use a separate endpoint)
-                userData.Role = null;              // do not allow role changes here
-                userData.NIC = null;               // if you don't want NIC to be editable here
+                await _userService.UpdateProfileAsync(userId, request);
 
-                // 3) Update
-                await _userService.UpdateAsync(userId, userData);
-
-                // 4) Return a clean response (no secrets)
-                return Ok(new
-                {
-                    message = "Profile updated successfully",
-                    user = new
-                    {
-                        id = userId,
-                        email = userData.Email,
-                        phone = userData.Phone,
-                        isActive = userData.IsActive,
-                        fullName = userData.FullName,
-                        address = userData.Address,
-                        updatedAt = DateTime.UtcNow
-                    }
-                });
+                return Ok(new { message = "Profile updated successfully" });
             }
             catch (Exception ex)
             {
                 return BadRequest(new { message = ex.Message });
             }
         }
-
 
         /// <summary>
         /// Deactivates the authenticated user's account
@@ -201,7 +177,7 @@ namespace EVChargingSystem.API.Controllers
         {
             try
             {
-                var userId = User.FindFirst(ClaimTypes.Name)?.Value;
+                var userId = User.FindFirst("UserId")?.Value;
                 
                 if (string.IsNullOrEmpty(userId))
                 {
