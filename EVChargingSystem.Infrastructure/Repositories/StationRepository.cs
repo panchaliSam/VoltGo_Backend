@@ -23,9 +23,9 @@ namespace EVChargingSystem.Infrastructure.Repositories
         /// Initializes a new instance of the StationRepository class
         /// </summary>
         /// <param name="context">MongoDB context for database access</param>
-        public StationRepository(MongoDbContext context)
+        public StationRepository(IMongoDatabase database)
         {
-            _stations = context.Stations;
+            _stations = database.GetCollection<ChargingStation>("Stations");
         }
 
         /// <summary>

@@ -350,7 +350,7 @@ namespace EVChargingSystem.API.Controllers
 
         // EV Operator QR scanning endpoint
         [HttpPost("mobile/scan-qr")]
-        [Authorize(Roles = "Backoffice,Operator")]
+        //[Authorize(Roles = "Backoffice,Operator")]
         public async Task<IActionResult> ScanQRCode([FromBody] QRScanRequest request)
         {
             try
