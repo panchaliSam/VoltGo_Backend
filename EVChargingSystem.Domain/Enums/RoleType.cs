@@ -12,8 +12,10 @@ namespace EVChargingSystem.Domain.Enums
     /// </summary>
     public enum RoleType
     {
-        Backoffice,
-        StationOperator
+        ADMIN,
+        BACKOFFICE_OPERATOR,
+        EV_OWNER,
+        STATION_OPERATOR
     }
 }
 
