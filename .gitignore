@@ -30,3 +30,6 @@ secrets.json
 /publish
 /EVChargingSystem.API/Properties/PublishProfiles/IISProfile.pubxml
 /EVChargingSystem.API/.config/dotnet-tools.json
+
+# JetBrains IDE
+.idea/
