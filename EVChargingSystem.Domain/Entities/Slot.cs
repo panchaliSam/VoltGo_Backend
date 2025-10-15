@@ -21,7 +21,7 @@ namespace EVChargingSystem.Domain.Entities
         public string Id { get; set; } = string.Empty;
         
         [Required]
-        public DateTime ReservationDate { get; set; }
+        public DateTime? ReservationDate { get; set; }
         
         [Required]
         public DateTime StartTime { get; set; }
