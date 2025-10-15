@@ -1,6 +1,7 @@
 // ============================================================================
 // File: SlotSeeder.cs
-// Description: Seeds Slots per station over next few days (Sri Lanka)
+// Description: Seeds 1-hour daily template slots (08:00–22:00) per station
+//              ReservationDate is null (treated as "applies every day")
 // ============================================================================
 
 using EVChargingSystem.Domain.Entities;
@@ -18,45 +19,48 @@ namespace EVChargingSystem.Domain.Seeders
         {
             var slotsCol = db.GetCollection<Slot>(SlotCollection);
             var exists = await slotsCol.Find(_ => true).Limit(1).AnyAsync();
-            if (exists) return;
+            if (exists) return; // already seeded
 
             var stationCol = db.GetCollection<ChargingStation>(StationCollection);
             var stations = await stationCol.Find(_ => true).ToListAsync();
+            if (stations.Count == 0) return;
 
-            // Seed 4 slots per station for the next 3 days
-            var seedDays = new[] { 1, 2, 3 }; // days from today
-            var timePairs = new (int startHour, int endHour)[] {
-                (8,10), (10,12), (14,16), (18,20)
-            };
+            // Use a fixed baseline date purely to carry time-of-day.
+            // Do NOT interpret the date; UI/backend should use only the TimeOfDay portion.
+            var baseUtc = new DateTime(1970, 1, 1, 0, 0, 0, DateTimeKind.Utc);
 
-            var toInsert = new List<Slot>();
+            // Station is open 08:00 to 22:00 -> 14 one-hour slots: [08..09], [09..10], ..., [21..22]
+            var openHour = 8;   // inclusive
+            var closeHour = 22; // exclusive for start time
+
+            var toInsert = new List<Slot>(stations.Count * (closeHour - openHour));
+
             foreach (var st in stations)
             {
-                foreach (var d in seedDays)
+                for (var h = openHour; h < closeHour; h++)
                 {
-                    foreach (var (startHour, endHour) in timePairs)
-                    {
-                        var start = DateTime.UtcNow.Date.AddDays(d).AddHours(startHour);
-                        var end   = DateTime.UtcNow.Date.AddDays(d).AddHours(endHour);
+                    var start = baseUtc.AddHours(h);
+                    var end   = baseUtc.AddHours(h + 1);
 
-                        toInsert.Add(new Slot
-                        {
-                            Id = ObjectId.GenerateNewId().ToString(),
-                            ReservationDate = start.Date,
-                            StartTime = start,
-                            EndTime = end,
-                            Description = $"Standard slot {startHour:00}:00–{endHour:00}:00",
-                            IsAvailable = true,
-                            StationId = st.Id
-                        });
-                    }
+                    toInsert.Add(new Slot
+                    {
+                        Id = ObjectId.GenerateNewId().ToString(),
+
+                        // IMPORTANT: daily template => no specific date
+                        ReservationDate = null,
+
+                        StartTime = start,
+                        EndTime = end,
+                        Description = $"Daily slot {h:00}:00–{(h + 1):00}:00",
+                        IsAvailable = true,
+                        StationId = st.Id
+                    });
                 }
             }
 
             await slotsCol.InsertManyAsync(toInsert);
 
-            // Optional: adjust AvailableSlots to reflect seeded slots per upcoming day (not strictly needed)
-            // Here we keep AvailableSlots as a simple capacity indicator, not exact future count.
+            // Note: AvailableSlots on ChargingStation can remain a capacity indicator.
         }
     }
 }
