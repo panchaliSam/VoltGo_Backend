@@ -27,7 +27,7 @@ namespace EVChargingSystem.Infrastructure.Repositories
         /// <param name="context">MongoDB context for database access</param>
         public UserRepository(IMongoDatabase database)
         {
-            _users = database.GetCollection<User>("Users");
+            _users = database.GetCollection<User>("User");
         }
 
         /// <summary>

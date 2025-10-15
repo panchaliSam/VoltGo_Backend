@@ -15,7 +15,6 @@ namespace EVChargingSystem.Domain.Seeders
             var exists = await col.Find(_ => true).Limit(1).AnyAsync();
             if (exists) return;
 
-            // NOTE: Store password hashes; keep Password as empty (server never stores raw passwords)
             string Hash(string pwd) => BCrypt.Net.BCrypt.HashPassword(pwd);
 
             var users = new List<User>
@@ -25,7 +24,7 @@ namespace EVChargingSystem.Domain.Seeders
                     Id = ObjectId.GenerateNewId().ToString(),
                     Email = "admin@voltgo.lk",
                     Phone = "+94711234567",
-                    Password = string.Empty,
+                    Password = "Admin@123",
                     PasswordHash = Hash("Admin@123"),
                     Role = RoleType.ADMIN,
                     IsActive = true,
@@ -38,7 +37,7 @@ namespace EVChargingSystem.Domain.Seeders
                     Id = ObjectId.GenerateNewId().ToString(),
                     Email = "backoffice@voltgo.lk",
                     Phone = "+94772223344",
-                    Password = string.Empty,
+                    Password = "Backoffice@123",
                     PasswordHash = Hash("Backoffice@123"),
                     Role = RoleType.BACKOFFICE_OPERATOR,
                     IsActive = true,
@@ -51,7 +50,7 @@ namespace EVChargingSystem.Domain.Seeders
                     Id = ObjectId.GenerateNewId().ToString(),
                     Email = "operator.kandy@voltgo.lk",
                     Phone = "+94770011223",
-                    Password = string.Empty,
+                    Password = "StationOp@123",
                     PasswordHash = Hash("StationOp@123"),
                     Role = RoleType.STATION_OPERATOR,
                     IsActive = true,
@@ -59,13 +58,13 @@ namespace EVChargingSystem.Domain.Seeders
                     Address = "Peradeniya Rd, Kandy",
                     CreatedAt = DateTime.UtcNow
                 },
-                // EV Owners (Sri Lankan NIC - old (9V) and new (12) styles)
+                // EV Owners
                 new()
                 {
                     Id = ObjectId.GenerateNewId().ToString(),
                     Email = "panchali@email.com",
                     Phone = "+94707789098",
-                    Password = string.Empty,
+                    Password = "Panchali@123",
                     PasswordHash = Hash("Panchali@123"),
                     Role = RoleType.EV_OWNER,
                     IsActive = true,
@@ -79,7 +78,7 @@ namespace EVChargingSystem.Domain.Seeders
                     Id = ObjectId.GenerateNewId().ToString(),
                     Email = "kasun.perera@example.lk",
                     Phone = "+94771234567",
-                    Password = string.Empty,
+                    Password = "Kasun@123",
                     PasswordHash = Hash("Kasun@123"),
                     Role = RoleType.EV_OWNER,
                     IsActive = true,
@@ -93,7 +92,7 @@ namespace EVChargingSystem.Domain.Seeders
                     Id = ObjectId.GenerateNewId().ToString(),
                     Email = "narmada.jay@example.lk",
                     Phone = "+94763456789",
-                    Password = string.Empty,
+                    Password = "Narmada@123",
                     PasswordHash = Hash("Narmada@123"),
                     Role = RoleType.EV_OWNER,
                     IsActive = true,

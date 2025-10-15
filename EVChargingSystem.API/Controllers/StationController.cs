@@ -33,7 +33,7 @@ namespace EVChargingSystem.API.Controllers
         /// <param name="station">Charging station data</param>
         /// <returns>Success message</returns>
         [HttpPost]
-        [Authorize(Roles = "BackOffice")]
+        [Authorize(Roles = "BACKOFFICE_OPERATOR")]
         public async Task<IActionResult> Create([FromBody] ChargingStation station)
         {
             await _service.CreateAsync(station);
@@ -72,7 +72,7 @@ namespace EVChargingSystem.API.Controllers
         /// <param name="station">Updated station data</param>
         /// <returns>Success message</returns>
         [HttpPut("{id}")]
-        [Authorize(Roles = "BackOffice")]
+        [Authorize(Roles = "BACKOFFICE_OPERATOR")]
         public async Task<IActionResult> Update(string id, [FromBody] ChargingStation station)
         {
             await _service.UpdateAsync(id, station);
@@ -85,7 +85,7 @@ namespace EVChargingSystem.API.Controllers
         /// <param name="id">Station ID</param>
         /// <returns>Success or error message</returns>
         [HttpPatch("{id}/deactivate")]
-        [Authorize(Roles = "BackOffice")]
+        [Authorize(Roles = "BACKOFFICE_OPERATOR")]
         public async Task<IActionResult> Deactivate(string id)
         {
             try
@@ -105,7 +105,7 @@ namespace EVChargingSystem.API.Controllers
         /// <param name="id">Station ID</param>
         /// <returns>Success message</returns>
         [HttpDelete("{id}")]
-        [Authorize(Roles = "BackOffice")]
+        [Authorize(Roles = "BACKOFFICE_OPERATOR")]
         public async Task<IActionResult> Delete(string id)
         {
             await _service.DeleteAsync(id);

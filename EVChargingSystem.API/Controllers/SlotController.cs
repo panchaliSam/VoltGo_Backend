@@ -36,7 +36,7 @@ namespace EVChargingSystem.API.Controllers
         /// </summary>
         /// <returns>Collection of all slots</returns>
         [HttpGet]
-        [Authorize(Roles = "BackOffice")]
+        [Authorize(Roles = "BACKOFFICE_OPERATOR")]
         public async Task<IActionResult> GetAll()
         {
             try
@@ -118,7 +118,7 @@ namespace EVChargingSystem.API.Controllers
         /// <param name="slot">Slot data to create</param>
         /// <returns>Created slot object</returns>
         [HttpPost]
-        [Authorize(Roles = "BackOffice")]
+        [Authorize(Roles = "BACKOFFICE_OPERATOR")]
         public async Task<IActionResult> Create([FromBody] Slot slot)
         {
             try
@@ -146,7 +146,7 @@ namespace EVChargingSystem.API.Controllers
         /// <param name="slot">Updated slot data</param>
         /// <returns>Updated slot object</returns>
         [HttpPut("{id}")]
-        [Authorize(Roles = "BackOffice")]
+        [Authorize(Roles = "BACKOFFICE_OPERATOR")]
         public async Task<IActionResult> Update(string id, [FromBody] Slot slot)
         {
             try
@@ -173,7 +173,7 @@ namespace EVChargingSystem.API.Controllers
         /// <param name="id">Slot ID</param>
         /// <returns>Success message</returns>
         [HttpDelete("{id}")]
-        [Authorize(Roles = "BackOffice")]
+        [Authorize(Roles = "BACKOFFICE_OPERATOR")]
         public async Task<IActionResult> Delete(string id)
         {
             try

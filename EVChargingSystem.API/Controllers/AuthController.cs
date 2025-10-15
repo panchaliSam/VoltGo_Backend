@@ -88,7 +88,7 @@ namespace EVChargingSystem.API.Controllers
                 var user = await _userService.AuthenticateAsync(login.Email, login.Password);
                 if (user == null || !user.IsActive)
                 {
-                    return Unauthorized(new { message = "Invalid credentials or account inactive" });
+                    return Unauthorized(new { message = "Invalid credentials or account inactive" , login.Email, login.Password });
                 }
 
                 user.LastLoginAt = DateTime.UtcNow;
