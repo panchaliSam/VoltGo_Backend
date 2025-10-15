@@ -24,12 +24,18 @@ namespace EVChargingSystem.API.Controllers
     public class BookingController : ControllerBase
     {
         private readonly IBookingService _service;
+        private readonly ISlotService _slotService;
 
         /// <summary>
         /// Initializes a new instance of the BookingController class
         /// </summary>
         /// <param name="service">Booking service for booking operations</param>
-        public BookingController(IBookingService service) => _service = service;
+        /// <param name="slotService">Slot service for slot operations</param>
+        public BookingController(IBookingService service, ISlotService slotService)
+        {
+            _service = service;
+            _slotService = slotService;
+        }
 
         /// <summary>
         /// Creates a new booking reservation
@@ -150,8 +156,22 @@ namespace EVChargingSystem.API.Controllers
         {
             try
             {
+                // 1) Confirm booking status
                 await _service.ConfirmAsync(id);
-                return Ok(new { message = "Booking confirmed successfully" });
+
+                // 2) Fetch the updated booking to access SlotId
+                var booking = await _service.GetByIdAsync(id);
+                if (booking == null)
+                    return NotFound(new { message = "Booking not found after confirmation" });
+
+                // 3) Mark the relevant slot as NOT available
+                if (!string.IsNullOrWhiteSpace(booking.SlotId))
+                {
+                    // NOTE: Ensure ISlotService exposes this method in your application layer.
+                    await _slotService.SetAvailabilityAsync(booking.SlotId, false);
+                }
+
+                return Ok(new { message = "Booking confirmed successfully; slot marked unavailable" });
             }
             catch (Exception ex)
             {
@@ -355,6 +375,13 @@ namespace EVChargingSystem.API.Controllers
                     existingBooking.SlotId, existingBooking.ReservationDate);
                 
                 await _service.UpdateAsync(id, existingBooking);
+
+                // Also mark the chosen slot as NOT available after confirmation
+                if (!string.IsNullOrWhiteSpace(existingBooking.SlotId))
+                {
+                    // NOTE: Ensure ISlotService exposes this method in your application layer.
+                    await _slotService.SetAvailabilityAsync(existingBooking.SlotId, false);
+                }
                 
                 return Ok(new { 
                     message = "Booking confirmed successfully", 
