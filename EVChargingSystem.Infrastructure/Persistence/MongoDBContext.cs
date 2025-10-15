@@ -1,56 +1,34 @@
 ﻿// ============================================================================
-// File: MongoDBContext.cs
-// Description: MongoDB database context providing access to collections
+// File: MongoDbContext.cs
+// Description: Provides MongoDB client and database access via DI
 // Author: EV Charging System Team
 // Created: 2025
 // ============================================================================
 
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
-
 using MongoDB.Driver;
-using EVChargingSystem.Domain.Entities;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace EVChargingSystem.Infrastructure.Persistence
 {
-    /// <summary>
-    /// MongoDB database context class providing access to database collections
-    /// </summary>
-    public class MongoDbContext
+    public static class MongoDbContext
     {
-        private readonly IMongoDatabase _db;
-
-        /// <summary>
-        /// Initializes a new instance of the MongoDbContext class
-        /// </summary>
-        /// <param name="settings">MongoDB connection and database settings</param>
-        public MongoDbContext(MongoDbSettings settings)
+        public static IServiceCollection AddMongoDatabase(
+            this IServiceCollection services, IConfiguration config)
         {
-            var client = new MongoClient(settings.ConnectionString);
-            _db = client.GetDatabase(settings.DatabaseName);
+            var connectionString =
+                config.GetConnectionString("MongoDb")
+                ?? config["DatabaseSettings:ConnectionString"];
+
+            var databaseName = config["DatabaseSettings:DatabaseName"] ?? "EVChargingSystemDB";
+
+            var client = new MongoClient(connectionString);
+            var database = client.GetDatabase(databaseName);
+
+            services.AddSingleton<IMongoClient>(client);
+            services.AddSingleton(database);
+            return services;
         }
 
-        /// <summary>
-        /// Gets the Users collection from MongoDB
-        /// </summary>
-        public IMongoCollection<User> Users => _db.GetCollection<User>("Users");
-        
-        /// <summary>
-        /// Gets the Stations collection from MongoDB
-        /// </summary>
-        public IMongoCollection<ChargingStation> Stations => _db.GetCollection<ChargingStation>("Stations");
-        
-        /// <summary>
-        /// Gets the Bookings collection from MongoDB
-        /// </summary>
-        public IMongoCollection<Booking> Bookings => _db.GetCollection<Booking>("Bookings");
-        
-        /// <summary>
-        /// Gets the Slots collection from MongoDB
-        /// </summary>
-        public IMongoCollection<Slot> Slots => _db.GetCollection<Slot>("Slots");
     }
 }

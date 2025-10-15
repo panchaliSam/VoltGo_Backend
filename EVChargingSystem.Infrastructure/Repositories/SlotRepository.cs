@@ -23,9 +23,9 @@ namespace EVChargingSystem.Infrastructure.Repositories
         /// Initializes a new instance of the SlotRepository class
         /// </summary>
         /// <param name="context">MongoDB context for database access</param>
-        public SlotRepository(MongoDbContext context)
+        public SlotRepository(IMongoDatabase database)
         {
-            _slots = context.Slots;
+            _slots = database.GetCollection<Slot>("Slots");
         }
 
         /// <summary>

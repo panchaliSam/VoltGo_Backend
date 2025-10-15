@@ -9,6 +9,7 @@ using System.ComponentModel.DataAnnotations;
 using System.Text.Json.Serialization;
 using MongoDB.Bson;
 using MongoDB.Bson.Serialization.Attributes;
+using EVChargingSystem.Domain.Enums;
 
 namespace EVChargingSystem.Domain.Entities
 {
@@ -26,8 +27,6 @@ namespace EVChargingSystem.Domain.Entities
         [EmailAddress]
         public string Email { get; set; } = string.Empty;
         
-        public string? Username { get; set; } = string.Empty;
-        
         [Required]
         public string Phone { get; set; } = string.Empty;
         
@@ -38,7 +37,8 @@ namespace EVChargingSystem.Domain.Entities
         public string Password { get; set; } = string.Empty;
         
         [Required]
-        public string Role { get; set; } = "EVOwner"; // BackOffice, StationOperator, EVOwner
+        [BsonRepresentation(BsonType.String)]
+        public RoleType Role { get; set; } = RoleType.EV_OWNER;
         
         public bool IsActive { get; set; } = true;
         

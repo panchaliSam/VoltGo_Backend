@@ -6,6 +6,7 @@
 // ============================================================================
 
 using System.ComponentModel.DataAnnotations;
+using EVChargingSystem.Domain.Enums;
 using MongoDB.Bson;
 using MongoDB.Bson.Serialization.Attributes;
 
@@ -23,9 +24,10 @@ namespace EVChargingSystem.Domain.Entities
         [Required]
         [StringLength(100, MinimumLength = 2)]
         public string Name { get; set; } = string.Empty;
-        
+
         [Required]
-        public string Type { get; set; } = "AC"; // AC or DC
+        [BsonRepresentation(BsonType.String)]
+        public StationType Type { get; set; } = StationType.AC;
         
         [Required]
         [StringLength(200, MinimumLength = 5)]

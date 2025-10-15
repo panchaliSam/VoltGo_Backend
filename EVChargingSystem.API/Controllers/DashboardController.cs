@@ -9,6 +9,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using EVChargingSystem.Application.Interfaces;
 using System.Security.Claims;
+using EVChargingSystem.Domain.Enums;
 
 namespace EVChargingSystem.API.Controllers
 {
@@ -54,7 +55,7 @@ namespace EVChargingSystem.API.Controllers
                 }
 
                 var user = await _userService.GetByIdAsync(userId);
-                if (user == null || user.Role != "EVOwner" || string.IsNullOrEmpty(user.NIC))
+                if (user == null || user.Role != RoleType.EV_OWNER || string.IsNullOrEmpty(user.NIC))
                 {
                     return Unauthorized(new { message = "EV Owner not found" });
                 }

@@ -9,6 +9,8 @@ using EVChargingSystem.Application.Interfaces;
 using EVChargingSystem.Domain.Entities;
 using EVChargingSystem.Infrastructure.Persistence;
 using MongoDB.Driver;
+using EVChargingSystem.Domain.Enums;
+using System.Linq;
 
 namespace EVChargingSystem.Infrastructure.Repositories
 {
@@ -23,9 +25,9 @@ namespace EVChargingSystem.Infrastructure.Repositories
         /// Initializes a new instance of the UserRepository class
         /// </summary>
         /// <param name="context">MongoDB context for database access</param>
-        public UserRepository(MongoDbContext context)
+        public UserRepository(IMongoDatabase database)
         {
-            _users = context.Users;
+            _users = database.GetCollection<User>("Users");
         }
 
         /// <summary>
@@ -63,8 +65,15 @@ namespace EVChargingSystem.Infrastructure.Repositories
         /// Inserts a new user document into MongoDB
         /// </summary>
         /// <param name="user">User object to insert</param>
-        public async Task CreateAsync(User user) =>
+        public async Task CreateAsync(User user)
+        {
+            // Validate allowed roles (enum-based)
+            var allowedRoles = new[] { RoleType.ADMIN, RoleType.BACKOFFICE_OPERATOR, RoleType.EV_OWNER, RoleType.STATION_OPERATOR };
+            if (!allowedRoles.Contains(user.Role))
+                throw new ArgumentException("Invalid role. Allowed values: ADMIN, BACKOFFICE_OPERATOR, EV_OWNER, STATION_OPERATOR.");
+
             await _users.InsertOneAsync(user);
+        }
 
         /// <summary>
         /// Replaces an existing user document in MongoDB
