@@ -110,6 +110,28 @@ namespace EVChargingSystem.Application.Services
             // This would require checking reservations, but for now we'll allow deletion
             return await _slotRepository.DeleteAsync(id);
         }
+
+        /// <summary>
+        /// Sets the availability flag of a slot by its ID.
+        /// </summary>
+        /// <param name="slotId">The slot ID.</param>
+        /// <param name="isAvailable">Whether the slot should be available.</param>
+        public async Task SetAvailabilityAsync(string slotId, bool isAvailable)
+        {
+            if (string.IsNullOrWhiteSpace(slotId))
+                throw new ArgumentException("Slot ID is required", nameof(slotId));
+
+            var slot = await _slotRepository.GetByIdAsync(slotId);
+            if (slot == null)
+                throw new KeyNotFoundException("Slot not found.");
+
+            // No-op if already at desired state
+            if (slot.IsAvailable == isAvailable)
+                return;
+
+            slot.IsAvailable = isAvailable;
+            await _slotRepository.UpdateAsync(slotId, slot);
+        }
     }
 }
 

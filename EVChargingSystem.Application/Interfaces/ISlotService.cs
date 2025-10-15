@@ -64,6 +64,8 @@ namespace EVChargingSystem.Application.Interfaces
         /// <param name="id">Slot ID</param>
         /// <returns>True if deletion successful, false otherwise</returns>
         Task<bool> DeleteAsync(string id);
+
+        Task SetAvailabilityAsync(string bookingSlotId, bool b);
     }
 }
 

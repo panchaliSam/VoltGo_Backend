@@ -36,7 +36,7 @@ namespace EVChargingSystem.API.Controllers
         /// </summary>
         /// <returns>Collection of all slots</returns>
         [HttpGet]
-        [Authorize(Roles = "BACKOFFICE_OPERATOR")]
+        [Authorize]
         public async Task<IActionResult> GetAll()
         {
             try
@@ -77,7 +77,8 @@ namespace EVChargingSystem.API.Controllers
         /// </summary>
         /// <param name="stationId">Station ID</param>
         /// <returns>Collection of slots for the specified station</returns>
-        [HttpGet("station/{stationId}")]
+        [HttpGet("Station/{stationId}")]
+        [Authorize]
         public async Task<IActionResult> GetByStationId(string stationId)
         {
             try
