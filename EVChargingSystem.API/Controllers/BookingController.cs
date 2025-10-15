@@ -12,6 +12,7 @@ using EVChargingSystem.Domain.Entities;
 using EVChargingSystem.Infrastructure.Security;
 using System.Security.Claims;
 using EVChargingSystem.Domain.Enums;
+using MongoDB.Bson;
 
 namespace EVChargingSystem.API.Controllers
 {
@@ -51,18 +52,29 @@ namespace EVChargingSystem.API.Controllers
 
                 booking.OwnerNIC = nic;
 
+                // Ensure we have a server-generated ID before inserting so QR payloads can include it
+                if (string.IsNullOrWhiteSpace(booking.Id))
+                {
+                    booking.Id = ObjectId.GenerateNewId().ToString();
+                }
+
                 if (!booking.IsWithin7Days)
                 {
                     return BadRequest(new { message = "Reservation must be within 7 days from booking date" });
                 }
 
+                // Persist first (Id is already set above), then generate QR if needed
+                await _service.CreateAsync(booking);
+
                 if (booking.Status == "Confirmed")
                 {
                     booking.QRCode = QRCodeGenerator.GenerateQRCodeForReservation(
                         booking.Id, booking.OwnerNIC, booking.StationId, booking.SlotId, booking.ReservationDate);
+
+                    // Persist the QR update
+                    await _service.UpdateAsync(booking.Id, booking);
                 }
 
-                await _service.CreateAsync(booking);
                 return Ok(new { message = "Booking created successfully", bookingId = booking.Id });
             }
             catch (Exception ex)
@@ -330,7 +342,13 @@ namespace EVChargingSystem.API.Controllers
                 }
 
                 await _service.ConfirmAsync(id);
-                
+
+                // Ensure we have a BookingId on the entity (defensive)
+                if (string.IsNullOrWhiteSpace(existingBooking.Id))
+                {
+                    existingBooking.Id = id;
+                }
+
                 // Generate QR code for confirmed booking
                 existingBooking.QRCode = QRCodeGenerator.GenerateQRCodeForReservation(
                     existingBooking.Id, existingBooking.OwnerNIC, existingBooking.StationId, 

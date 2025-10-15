@@ -9,6 +9,7 @@ using EVChargingSystem.Application.Interfaces;
 using EVChargingSystem.Domain.Entities;
 using System.Text.Json;
 using Microsoft.Extensions.Logging;
+using MongoDB.Bson;
 
 namespace EVChargingSystem.Application.Services
 {
@@ -102,6 +103,12 @@ namespace EVChargingSystem.Application.Services
             if (bookingsOnDate >= station.AvailableSlots)
                 throw new InvalidOperationException("No available slots for the selected date.");
 
+            // Ensure we have an Id before generating a QR or persisting
+            if (string.IsNullOrWhiteSpace(booking.Id))
+            {
+                booking.Id = ObjectId.GenerateNewId().ToString();
+            }
+
             // Generate QR code
             booking.QRCode = GenerateQRCode(booking);
 
@@ -119,11 +126,13 @@ namespace EVChargingSystem.Application.Services
         {
             var existingBooking = await _repo.GetByIdAsync(id);
             if (existingBooking == null) throw new KeyNotFoundException("Booking not found");
-
+            
             if ((booking.ReservationDate - DateTime.UtcNow).TotalHours < 12)
                 throw new InvalidOperationException("Update must be at least 12 hours before reservation.");
-
-            booking.QRCode = existingBooking.QRCode; // Keep existing QR code
+            
+            // Preserve the same Id and regenerate QR to reflect any changed fields
+            booking.Id = id;
+            booking.QRCode = GenerateQRCode(booking);
             await _repo.UpdateAsync(id, booking);
         }
 
@@ -157,6 +166,7 @@ namespace EVChargingSystem.Application.Services
 
             booking.Status = "Confirmed";
             booking.ConfirmedAt = DateTime.UtcNow;
+            booking.QRCode = GenerateQRCode(booking);
             await _repo.UpdateAsync(id, booking);
         }
 
