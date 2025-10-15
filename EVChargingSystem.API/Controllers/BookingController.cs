@@ -11,6 +11,7 @@ using EVChargingSystem.Application.Interfaces;
 using EVChargingSystem.Domain.Entities;
 using EVChargingSystem.Infrastructure.Security;
 using System.Security.Claims;
+using EVChargingSystem.Domain.Enums;
 
 namespace EVChargingSystem.API.Controllers
 {
@@ -41,7 +42,7 @@ namespace EVChargingSystem.API.Controllers
             try
             {
                 // Extract NIC from JWT claims
-                var nic = User.FindFirst("nic")?.Value;
+                var nic = User.FindFirst("NIC")?.Value;
                 Console.WriteLine($"[BookingController] Token NIC claim: '{nic}'");
                 if (string.IsNullOrEmpty(nic))
                 {
@@ -102,7 +103,7 @@ namespace EVChargingSystem.API.Controllers
         }
 
         [HttpPut("{id}")]
-        [Authorize(Roles = "Backoffice,Operator")]
+        [Authorize(Roles = "STATION_OPERATOR,BACKOFFICE_OPERATOR")]
         public async Task<IActionResult> Update(string id, [FromBody] Booking booking)
         {
             try
@@ -117,7 +118,7 @@ namespace EVChargingSystem.API.Controllers
         }
 
         [HttpPatch("{id}/cancel")]
-        [Authorize(Roles = "Backoffice,Operator")]
+        [Authorize(Roles = "STATION_OPERATOR,BACKOFFICE_OPERATOR")]
         public async Task<IActionResult> Cancel(string id)
         {
             try
@@ -132,7 +133,7 @@ namespace EVChargingSystem.API.Controllers
         }
 
         [HttpPatch("{id}/confirm")]
-        [Authorize(Roles = "Backoffice,Operator")]
+        [Authorize(Roles = "STATION_OPERATOR,BACKOFFICE_OPERATOR")]
         public async Task<IActionResult> Confirm(string id)
         {
             try
@@ -147,7 +148,7 @@ namespace EVChargingSystem.API.Controllers
         }
 
         [HttpPatch("{id}/complete")]
-        [Authorize(Roles = "Backoffice,Operator")]
+        [Authorize(Roles = "STATION_OPERATOR,BACKOFFICE_OPERATOR")]
         public async Task<IActionResult> Complete(string id)
         {
             try
@@ -191,7 +192,7 @@ namespace EVChargingSystem.API.Controllers
         {
             try
             {
-                var nic = User.FindFirst("nic")?.Value;
+                var nic = User.FindFirst("NIC")?.Value;
                 Console.WriteLine($"[BookingController] Token NIC claim: '{nic}'");
                 if (string.IsNullOrEmpty(nic))
                 {
@@ -229,7 +230,7 @@ namespace EVChargingSystem.API.Controllers
         {
             try
             {
-                var nic = User.FindFirst("nic")?.Value;
+                var nic = User.FindFirst("NIC")?.Value;
                 Console.WriteLine($"[BookingController] Token NIC claim: '{nic}'");
                 if (string.IsNullOrEmpty(nic))
                 {
@@ -272,7 +273,7 @@ namespace EVChargingSystem.API.Controllers
         {
             try
             {
-                var nic = User.FindFirst("nic")?.Value;
+                var nic = User.FindFirst("NIC")?.Value;
                 Console.WriteLine($"[BookingController] Token NIC claim: '{nic}'");
                 if (string.IsNullOrEmpty(nic))
                 {
@@ -310,7 +311,7 @@ namespace EVChargingSystem.API.Controllers
         {
             try
             {
-                var nic = User.FindFirst("nic")?.Value;
+                var nic = User.FindFirst("NIC")?.Value;
                 Console.WriteLine($"[BookingController] Token NIC claim: '{nic}'");
                 if (string.IsNullOrEmpty(nic))
                 {
@@ -350,7 +351,7 @@ namespace EVChargingSystem.API.Controllers
 
         // EV Operator QR scanning endpoint
         [HttpPost("mobile/scan-qr")]
-        //[Authorize(Roles = "Backoffice,Operator")]
+        [Authorize(Roles = "STATION_OPERATOR,BACKOFFICE_OPERATOR")]
         public async Task<IActionResult> ScanQRCode([FromBody] QRScanRequest request)
         {
             try
@@ -389,7 +390,7 @@ namespace EVChargingSystem.API.Controllers
         }
 
         [HttpPatch("mobile/{id}/finalize")]
-        [Authorize(Roles = "Backoffice,Operator")]
+        [Authorize(Roles = "STATION_OPERATOR,BACKOFFICE_OPERATOR")]
         public async Task<IActionResult> FinalizeBooking(string id)
         {
             try

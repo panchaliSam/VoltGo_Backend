@@ -43,12 +43,12 @@ namespace EVChargingSystem.API.Controllers
         /// </summary>
         /// <returns>EV owner statistics including bookings</returns>
         [HttpGet("ev-owner/stats")]
-        [Authorize(Roles = "EVOwner")]
+        [Authorize(Roles = "EV_OWNER")]
         public async Task<IActionResult> GetEVOwnerStats()
         {
             try
             {
-                var userId = User.FindFirst(ClaimTypes.Name)?.Value;
+                var userId = User.FindFirst("UserId")?.Value;
                 if (string.IsNullOrEmpty(userId))
                 {
                     return Unauthorized(new { message = "Invalid token" });
@@ -115,7 +115,7 @@ namespace EVChargingSystem.API.Controllers
         /// </summary>
         /// <returns>Operator statistics including stations and bookings</returns>
         [HttpGet("operator/stats")]
-        [Authorize(Roles = "Backoffice,Operator")]
+        [Authorize(Roles = "BACKOFFICE_OPERATOR,STATION_OPERATOR")]
         public async Task<IActionResult> GetOperatorStats()
         {
             try

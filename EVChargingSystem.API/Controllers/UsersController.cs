@@ -35,7 +35,7 @@ namespace EVChargingSystem.API.Controllers
         /// </summary>
         /// <returns>Collection of all users</returns>
         [HttpGet]
-        [Authorize(Roles = "BackOffice")]
+        [Authorize(Roles = "BACKOFFICE_OPERATOR")]
         public async Task<IActionResult> GetAll()
         {
             var users = await _service.GetAllAsync();
@@ -48,7 +48,7 @@ namespace EVChargingSystem.API.Controllers
         /// <param name="id">User ID</param>
         /// <returns>User object if found</returns>
         [HttpGet("{id}")]
-        [Authorize(Roles = "BackOffice")]
+        [Authorize(Roles = "BACKOFFICE_OPERATOR")]
         public async Task<IActionResult> GetById(string id)
         {
             var user = await _service.GetByIdAsync(id);
@@ -64,7 +64,7 @@ namespace EVChargingSystem.API.Controllers
         /// <param name="user">Updated user data</param>
         /// <returns>Success message</returns>
         [HttpPut("{id}")]
-        [Authorize(Roles = "BackOffice")]
+        [Authorize(Roles = "BACKOFFICE_OPERATOR")]
         public async Task<IActionResult> Update(string id, [FromBody] User user)
         {
             await _service.UpdateAsync(id, user);
@@ -77,7 +77,7 @@ namespace EVChargingSystem.API.Controllers
         /// <param name="id">User ID</param>
         /// <returns>Success message</returns>
         [HttpDelete("{id}")]
-        [Authorize(Roles = "BackOffice")]
+        [Authorize(Roles = "BACKOFFICE_OPERATOR")]
         public async Task<IActionResult> Delete(string id)
         {
             await _service.DeleteAsync(id);

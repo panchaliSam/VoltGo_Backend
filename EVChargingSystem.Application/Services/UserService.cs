@@ -38,7 +38,7 @@ namespace EVChargingSystem.Application.Services
         public async Task<User?> AuthenticateAsync(string email, string password)
         {
             var user = await _repo.GetByEmailAsync(email);
-            if (user == null || !BCrypt.Net.BCrypt.Verify(password, user.PasswordHash)) 
+            Console.WriteLine(user); if (user == null || !BCrypt.Net.BCrypt.Verify(password, user.PasswordHash)) 
                 return null;
             return user;
         }
