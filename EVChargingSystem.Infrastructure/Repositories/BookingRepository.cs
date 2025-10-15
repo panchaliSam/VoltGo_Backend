@@ -25,7 +25,7 @@ namespace EVChargingSystem.Infrastructure.Repositories
         /// <param name="context">MongoDB context for database access</param>
         public BookingRepository(IMongoDatabase database)
         {
-            _bookings = database.GetCollection<Booking>("Bookings");
+            _bookings = database.GetCollection<Booking>("Booking");
         }
 
         /// <summary>
