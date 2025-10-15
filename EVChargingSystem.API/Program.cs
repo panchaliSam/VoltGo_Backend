@@ -7,55 +7,68 @@
 
 using EVChargingSystem.Application.Interfaces;
 using EVChargingSystem.Application.Services;
-using EVChargingSystem.Infrastructure.Persistence;
 using EVChargingSystem.Infrastructure.Repositories;
 using EVChargingSystem.Infrastructure.Security;
+using EVChargingSystem.Infrastructure.Persistence;   
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.Tokens;
-using System.Text;
 using Microsoft.OpenApi.Models;
+using MongoDB.Driver;
+using System.Text;
+using EVChargingSystem.Domain.Seeders;
+using EVChargingSystem.Infrastructure.Persistence;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Add CORS
+// ---------------------------------------------------------------------------
+// CORS
+// ---------------------------------------------------------------------------
 builder.Services.AddCors(options =>
 {
     options.AddPolicy("AllowAll", policy =>
-    {
         policy.AllowAnyOrigin()
               .AllowAnyMethod()
-              .AllowAnyHeader();
-    });
+              .AllowAnyHeader());
 });
 
-// MongoDB Settings
-var mongoSettings = new MongoDbSettings
-{
-    ConnectionString = builder.Configuration["DatabaseSettings:ConnectionString"]!,
-    DatabaseName = builder.Configuration["DatabaseSettings:DatabaseName"]!
-};
-builder.Services.AddSingleton(new MongoDbContext(mongoSettings));
+// ---------------------------------------------------------------------------
+// MongoDB (register IMongoClient + IMongoDatabase via your extension)
+// Requires appsettings:
+//   "ConnectionStrings": { "MongoDb": "mongodb://localhost:27017" },
+//   "DatabaseSettings": { "DatabaseName": "EVChargingSystemDB" }
+// ---------------------------------------------------------------------------
+builder.Services.AddMongoDatabase(builder.Configuration);
 
+// ---------------------------------------------------------------------------
 // Repositories
+// ---------------------------------------------------------------------------
 builder.Services.AddScoped<IUserRepository, UserRepository>();
 builder.Services.AddScoped<IStationRepository, StationRepository>();
 builder.Services.AddScoped<IBookingRepository, BookingRepository>();
 builder.Services.AddScoped<ISlotRepository, SlotRepository>();
 
+// ---------------------------------------------------------------------------
 // Services
+// ---------------------------------------------------------------------------
 builder.Services.AddScoped<IUserService, UserService>();
 builder.Services.AddScoped<IStationService, StationService>();
 builder.Services.AddScoped<IBookingService, BookingService>();
 builder.Services.AddScoped<ISlotService, SlotService>();
 
-// JWT
+// ---------------------------------------------------------------------------
+// JWT Auth
+// ---------------------------------------------------------------------------
 var jwtKey = builder.Configuration["Jwt:Key"];
-builder.Services.AddSingleton(new JwtTokenGenerator(jwtKey!));
+if (string.IsNullOrWhiteSpace(jwtKey))
+    throw new InvalidOperationException("Jwt:Key is missing from configuration.");
 
-builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+builder.Services.AddSingleton(new JwtTokenGenerator(jwtKey));
+
+builder.Services
+    .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     .AddJwtBearer(opt =>
     {
-        opt.RequireHttpsMetadata = false; // Allow HTTP in development
+        opt.RequireHttpsMetadata = false; // allow HTTP in dev
         opt.SaveToken = true;
         opt.TokenValidationParameters = new TokenValidationParameters
         {
@@ -64,11 +77,11 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
             ValidateLifetime = true,
             ValidateIssuerSigningKey = true,
             ClockSkew = TimeSpan.Zero,
-            IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtKey!)),
+            IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtKey)),
             NameClaimType = "UserId"
         };
-        
-        // Add event handlers for debugging
+
+        // Console debugging hooks
         opt.Events = new JwtBearerEvents
         {
             OnAuthenticationFailed = context =>
@@ -79,8 +92,8 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
             OnTokenValidated = context =>
             {
                 var userId = context.Principal?.FindFirst("UserId")?.Value ?? "(no UserId)";
-                var role = context.Principal?.FindFirst("Role")?.Value ?? "(no Role)";
-                var nic = context.Principal?.FindFirst("NIC")?.Value ?? "(no NIC)";
+                var role   = context.Principal?.FindFirst("Role")?.Value   ?? "(no Role)";
+                var nic    = context.Principal?.FindFirst("NIC")?.Value    ?? "(no NIC)";
                 Console.WriteLine($" Token validated. UserId={userId}, Role={role}, NIC={nic}");
                 return Task.CompletedTask;
             },
@@ -95,17 +108,19 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
 builder.Services.AddAuthorization();
 builder.Services.AddControllers();
 
-// Swagger configuration
+// ---------------------------------------------------------------------------
+// Swagger
+// ---------------------------------------------------------------------------
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen(c =>
 {
-    c.SwaggerDoc("v1", new OpenApiInfo 
-    { 
-        Title = "EV Charging System API", 
+    c.SwaggerDoc("v1", new OpenApiInfo
+    {
+        Title = "EV Charging System API",
         Version = "v1",
         Description = "API for EV Charging Station Booking System"
     });
-    
+
     c.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
     {
         Description = "JWT Authorization header using the Bearer scheme. Example: \"Authorization: Bearer {token}\"",
@@ -114,7 +129,7 @@ builder.Services.AddSwaggerGen(c =>
         Type = SecuritySchemeType.ApiKey,
         Scheme = "Bearer"
     });
-    
+
     c.AddSecurityRequirement(new OpenApiSecurityRequirement
     {
         {
@@ -126,22 +141,31 @@ builder.Services.AddSwaggerGen(c =>
                     Id = "Bearer"
                 }
             },
-            new string[] {}
+            Array.Empty<string>()
         }
     });
 });
 
 var app = builder.Build();
 
-// Configure the HTTP request pipeline
+// ---------------------------------------------------------------------------
+// Pipeline
+// ---------------------------------------------------------------------------
 if (app.Environment.IsDevelopment())
 {
     app.UseSwagger();
     app.UseSwaggerUI(c =>
     {
         c.SwaggerEndpoint("/swagger/v1/swagger.json", "EV Charging System API v1");
-        c.RoutePrefix = string.Empty; // Set Swagger UI at the app's root
+        c.RoutePrefix = string.Empty;
     });
+}
+
+// Seed database (IMongoDatabase is now registered)
+using (var scope = app.Services.CreateScope())
+{
+    var db = scope.ServiceProvider.GetRequiredService<IMongoDatabase>();
+    await DatabaseSeeder.SeedAsync(db);
 }
 
 app.UseCors("AllowAll");

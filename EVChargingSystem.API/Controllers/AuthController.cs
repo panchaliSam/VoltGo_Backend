@@ -13,6 +13,7 @@ using EVChargingSystem.Domain.Entities;
 using EVChargingSystem.Infrastructure.Security;
 using EVChargingSystem.API.Models;
 using System.Security.Claims;
+using EVChargingSystem.Domain.Enums;
 using UpdateProfileRequest = EVChargingSystem.Application.DTOs.UpdateProfileRequest;
 
 namespace EVChargingSystem.API.Controllers
@@ -55,7 +56,7 @@ namespace EVChargingSystem.API.Controllers
                     return BadRequest(new { message = "User with this email already exists" });
                 }
 
-                if (user.Role == "EVOwner" && !string.IsNullOrEmpty(user.NIC))
+                if (user.Role == RoleType.EV_OWNER && !string.IsNullOrEmpty(user.NIC))
                 {
                     var existingByNIC = await _userService.GetByNICAsync(user.NIC);
                     if (existingByNIC != null)

@@ -9,6 +9,7 @@ using System;
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using System.Text;
+using EVChargingSystem.Domain.Enums;
 using Microsoft.IdentityModel.Tokens;
 
 namespace EVChargingSystem.Infrastructure.Security
@@ -33,12 +34,12 @@ namespace EVChargingSystem.Infrastructure.Security
         /// <param name="role">User's role</param>
         /// <param name="nic">User's NIC number</param>
         /// <returns>JWT token string valid for 24 hours</returns>
-        public string GenerateToken(string userId, string role, string? nic)
+        public string GenerateToken(string userId, RoleType role, string? nic)
         {
             var claims = new[]
             {
                 new Claim("UserId", userId),
-                new Claim("Role", role),
+                new Claim("Role", role.ToString()),
                 new Claim("NIC", nic ?? string.Empty),
             };
 
