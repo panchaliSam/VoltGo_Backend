@@ -84,7 +84,7 @@ namespace EVChargingSystem.API.Controllers
         }
 
         [HttpGet]
-        [Authorize(Roles = "Backoffice,Operator")]
+        [Authorize(Roles = "BACKOFFICE_OPERATOR,STATION_OPERATOR")]
         public async Task<IActionResult> GetAll()
         {
             var bookings = await _service.GetAllAsync();
