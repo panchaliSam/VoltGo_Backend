@@ -396,41 +396,60 @@ namespace EVChargingSystem.API.Controllers
 
         // EV Operator QR scanning endpoint
         [HttpPost("mobile/scan-qr")]
-        [Authorize(Roles = "STATION_OPERATOR,BACKOFFICE_OPERATOR")]
+        [Authorize]
+        // [Authorize(Roles = "STATION_OPERATOR,BACKOFFICE_OPERATOR")]
         public async Task<IActionResult> ScanQRCode([FromBody] QRScanRequest request)
         {
             try
             {
-                // Decode QR code data
-                var qrData = System.Text.Encoding.UTF8.GetString(Convert.FromBase64String(request.QRCode));
-                var bookingData = System.Text.Json.JsonSerializer.Deserialize<QRCodeData>(qrData);
-                
-                if (bookingData == null)
+                if (request is null || string.IsNullOrWhiteSpace(request.QRCode))
+                    return BadRequest(new { message = "qrCode is required" });
+
+                var raw = request.QRCode.Trim();
+                string qrJson;
+
+                if (raw.StartsWith("{")) // raw JSON string provided
                 {
-                    return BadRequest(new { message = "Invalid QR code" });
+                    qrJson = raw;
+                }
+                else
+                {
+                    // normalize URL-safe base64 (if any)
+                    raw = raw.Replace('-', '+').Replace('_', '/');
+                    // pad base64
+                    switch (raw.Length % 4)
+                    {
+                        case 2: raw += "=="; break;
+                        case 3: raw += "="; break;
+                    }
+                    var bytes = Convert.FromBase64String(raw);
+                    qrJson = System.Text.Encoding.UTF8.GetString(bytes);
                 }
 
-                // Verify booking exists and is valid
+                var bookingData = System.Text.Json.JsonSerializer.Deserialize<QRCodeData>(qrJson);
+                if (bookingData == null)
+                    return BadRequest(new { message = "Invalid QR code content" });
+
                 var booking = await _service.GetByIdAsync(bookingData.BookingId);
                 if (booking == null)
-                {
                     return NotFound(new { message = "Booking not found" });
-                }
 
                 if (booking.Status != "Confirmed")
-                {
                     return BadRequest(new { message = "Booking is not confirmed" });
-                }
 
-                return Ok(new { 
+                return Ok(new {
                     message = "QR code verified successfully",
-                    booking = booking,
-                    bookingData = bookingData
+                    booking,
+                    bookingData
                 });
             }
-            catch (Exception)
+            catch (FormatException)
             {
-                return BadRequest(new { message = "Invalid QR code format" });
+                return BadRequest(new { message = "Invalid QR code format (base64)" });
+            }
+            catch (Exception ex)
+            {
+                return BadRequest(new { message = ex.Message });
             }
         }
 
