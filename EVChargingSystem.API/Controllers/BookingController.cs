@@ -136,7 +136,7 @@ namespace EVChargingSystem.API.Controllers
         }
 
         [HttpPatch("{id}/cancel")]
-        [Authorize(Roles = "STATION_OPERATOR,BACKOFFICE_OPERATOR")]
+        [Authorize]
         public async Task<IActionResult> Cancel(string id)
         {
             try
