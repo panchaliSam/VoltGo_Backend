@@ -16,7 +16,7 @@ namespace EVChargingSystem.Domain.Enums
     /// <summary>
     /// Defines the types of charging stations (AC or DC)
     /// </summary>
-    public enum StationType
+    public enum ConnectorType
     {
         AC,
         DC

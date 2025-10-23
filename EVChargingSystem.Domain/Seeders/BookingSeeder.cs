@@ -1,79 +1,83 @@
 // ============================================================================
 // File: BookingSeeder.cs
-// Description: Seeds Bookings linking EV Owners to real slots/stations
+// Description: Seeder for sample EV charging bookings (station + slot number)
+// Author: EV Charging System Team
+// Created: 2025
 // ============================================================================
 
 using EVChargingSystem.Domain.Entities;
-using MongoDB.Bson;
+using EVChargingSystem.Domain.Enums;
 using MongoDB.Driver;
 
 namespace EVChargingSystem.Domain.Seeders
 {
     public static class BookingSeeder
     {
-        private const string BookingCollection = "Booking";
-        private const string UserCollection = "User";
-        private const string SlotCollection = "Slot";
-        private const string StationCollection = "ChargingStation";
+        private const string BookingsCollection = "Bookings";
+        private const string StationsCollection = "ChargingStations";
 
         public static async Task SeedAsync(IMongoDatabase db)
         {
-            var bookingCol = db.GetCollection<Booking>(BookingCollection);
-            var exists = await bookingCol.Find(_ => true).Limit(1).AnyAsync();
+            var bookingsCol = db.GetCollection<Booking>(BookingsCollection);
+            var stationsCol = db.GetCollection<ChargingStation>(StationsCollection);
+
+            // If anything exists, assume already seeded
+            var exists = await bookingsCol.Find(_ => true).Limit(1).AnyAsync();
             if (exists) return;
 
-            var userCol = db.GetCollection<User>(UserCollection);
-            var slotCol = db.GetCollection<Slot>(SlotCollection);
-            var stationCol = db.GetCollection<ChargingStation>(StationCollection);
+            // Ensure stations are present (depends on StationSeeder)
+            var stations = await stationsCol.Find(_ => true).ToListAsync();
+            if (!stations.Any()) return;
 
-            // Pick a few EV owners
-            var owners = await userCol
-                .Find(u => u.Role == Domain.Enums.RoleType.EV_OWNER && u.IsActive)
-                .Limit(3)
-                .ToListAsync();
+            var kandyStation   = stations.FirstOrDefault(s => s.Name.Contains("Kandy",   StringComparison.OrdinalIgnoreCase));
+            var colomboStation = stations.FirstOrDefault(s => s.Name.Contains("Colombo", StringComparison.OrdinalIgnoreCase));
 
-            if (owners.Count == 0) return;
+            var now = DateTime.UtcNow;
 
-            // Use first several available slots in the next 7 days
-            var latest = DateTime.UtcNow.AddDays(7);
-            var slots = await slotCol.Find(s => s.IsAvailable && s.StartTime <= latest)
-                                     .SortBy(s => s.StartTime)
-                                     .Limit(12)
-                                     .ToListAsync();
-
-            var bookings = new List<Booking>();
-            for (int i = 0; i < Math.Min(owners.Count, slots.Count); i++)
+            var booking1 = new Booking
             {
-                var owner = owners[i];
-                var slot = slots[i];
+                // EV Owner: Panchali (from UserSeeder)
+                OwnerNIC = "123456788V",
 
-                // Get station id from slot
-                var station = await stationCol.Find(s => s.Id == slot.StationId).FirstOrDefaultAsync();
-                if (station is null) continue;
+                // Kandy station, slot #1
+                StationId = kandyStation?.Id ?? string.Empty,
+                PhysicalSlotNumber = 1,
 
-                bookings.Add(new Booking
-                {
-                    Id = ObjectId.GenerateNewId().ToString(),
-                    OwnerNIC = owner.NIC ?? string.Empty,
-                    StationId = station.Id,
-                    SlotId = slot.Id,
-                    ReservationDate = slot.StartTime, // align with slot
-                    CreatedAt = DateTime.UtcNow,
-                    Status = "Pending",
-                    Notes = $"Seeded booking for {owner.FullName} at {station.Name}",
-                    QRCode = null,
-                    ConfirmedAt = null,
-                    CompletedAt = null,
-                    CancelledAt = null
-                });
+                ReservationDate = now.AddDays(1).Date,
+                StartTime       = now.AddDays(1).Date.AddHours(9),
+                EndTime         = now.AddDays(1).Date.AddHours(10.5),
 
-                // Mark slot as not available
-                var update = Builders<Slot>.Update.Set(s => s.IsAvailable, false);
-                await slotCol.UpdateOneAsync(s => s.Id == slot.Id, update);
-            }
+                CreatedAt  = now,
+                Status     = StatusType.Confirmed,
+                QRCode     = null,
+                Notes      = "Seeded booking for Panchali Samarasinghe at Kandy City Centre Charge",
+                ConfirmedAt = now
+            };
 
-            if (bookings.Count > 0)
-                await bookingCol.InsertManyAsync(bookings);
+            var booking2 = new Booking
+            {
+                OwnerNIC = "123456788V",
+
+                // Colombo station, slot #2
+                StationId = colomboStation?.Id ?? string.Empty,
+                PhysicalSlotNumber = 2,
+
+                ReservationDate = now.AddDays(2).Date,
+                StartTime       = now.AddDays(2).Date.AddHours(14),
+                EndTime         = now.AddDays(2).Date.AddHours(15.5),
+
+                CreatedAt = now,
+                Status    = StatusType.Pending,
+                Notes     = "Seeded booking for test user at Colombo Port City"
+            };
+
+            // Guard against missing station IDs to avoid inserting invalid data
+            var toInsert = new List<Booking> { booking1, booking2 }
+                .Where(b => !string.IsNullOrWhiteSpace(b.StationId))
+                .ToList();
+
+            if (toInsert.Count > 0)
+                await bookingsCol.InsertManyAsync(toInsert);
         }
     }
 }

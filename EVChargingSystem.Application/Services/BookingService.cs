@@ -8,6 +8,7 @@
 using EVChargingSystem.Application.Interfaces;
 using EVChargingSystem.Domain.Entities;
 using System.Text.Json;
+using EVChargingSystem.Domain.Enums;
 using Microsoft.Extensions.Logging;
 using MongoDB.Bson;
 
@@ -98,7 +99,7 @@ namespace EVChargingSystem.Application.Services
             var existingBookings = await _repo.GetByStationIdAsync(booking.StationId);
             var bookingsOnDate = existingBookings.Count(b => 
                 b.ReservationDate.Date == booking.ReservationDate.Date && 
-                b.Status != "Cancelled");
+                b.Status != StatusType.Cancelled);
 
             if (bookingsOnDate >= station.AvailableSlots)
                 throw new InvalidOperationException("No available slots for the selected date.");
@@ -150,7 +151,7 @@ namespace EVChargingSystem.Application.Services
             if ((booking.ReservationDate - DateTime.UtcNow).TotalHours < 12)
                 throw new InvalidOperationException("Cancel must be at least 12 hours before reservation.");
 
-            booking.Status = "Cancelled";
+            booking.Status = StatusType.Cancelled;
             await _repo.UpdateAsync(id, booking);
         }
 
@@ -164,7 +165,7 @@ namespace EVChargingSystem.Application.Services
             var booking = await _repo.GetByIdAsync(id);
             if (booking == null) throw new KeyNotFoundException("Booking not found");
 
-            booking.Status = "Confirmed";
+            booking.Status = StatusType.Confirmed;
             booking.ConfirmedAt = DateTime.UtcNow;
             booking.QRCode = GenerateQRCode(booking);
             await _repo.UpdateAsync(id, booking);
@@ -180,7 +181,7 @@ namespace EVChargingSystem.Application.Services
             var booking = await _repo.GetByIdAsync(id);
             if (booking == null) throw new KeyNotFoundException("Booking not found");
 
-            booking.Status = "Completed";
+            booking.Status = StatusType.Completed;
             booking.CompletedAt = DateTime.UtcNow;
             await _repo.UpdateAsync(id, booking);
         }

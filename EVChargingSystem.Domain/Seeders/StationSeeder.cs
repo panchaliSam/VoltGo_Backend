@@ -1,96 +1,63 @@
 // ============================================================================
 // File: StationSeeder.cs
-// Description: Seeds ChargingStation with Sri Lankan locations
+// Description: Seeder for EV charging stations with physical connector states
+// Author: EV Charging System Team
+// Created: 2025
 // ============================================================================
 
 using EVChargingSystem.Domain.Entities;
 using EVChargingSystem.Domain.Enums;
-using MongoDB.Bson;
 using MongoDB.Driver;
 
 namespace EVChargingSystem.Domain.Seeders
 {
     public static class StationSeeder
     {
-        private const string Collection = "ChargingStation";
+        private const string Collection = "ChargingStations";
 
         public static async Task SeedAsync(IMongoDatabase db)
         {
-            var col = db.GetCollection<ChargingStation>(Collection);
-            var exists = await col.Find(_ => true).Limit(1).AnyAsync();
+            var stationsCol = db.GetCollection<ChargingStation>(Collection);
+
+            // If anything exists, assume already seeded
+            var exists = await stationsCol.Find(_ => true).Limit(1).AnyAsync();
             if (exists) return;
 
-            var stations = new List<ChargingStation>
+            var station1 = new ChargingStation
             {
-                new()
+                Name = "Kandy City Centre Charge",
+                Type = ConnectorType.AC,
+                Location = "Kandy City Centre, Sri Lanka",
+                Latitude = 7.2916,
+                Longitude = 80.6350,
+                IsActive = true,
+                PhysicalSlots = new List<StationPhysicalSlot>
                 {
-                    Id = ObjectId.GenerateNewId().ToString(),
-                    Name = "Colombo Fort EV Hub",
-                    Type = StationType.DC,
-                    Location = "Colombo Fort, Colombo 01",
-                    Latitude = 6.9355,
-                    Longitude = 79.8428,
-                    AvailableSlots = 6,
-                    IsActive = true
+                    new StationPhysicalSlot { Number = 1, IsActive = true, Label = "AC-1", ConnectorType = "Type2", MaxKw = 22 },
+                    new StationPhysicalSlot { Number = 2, IsActive = true, Label = "AC-2", ConnectorType = "Type2", MaxKw = 22 },
+                    new StationPhysicalSlot { Number = 3, IsActive = true, Label = "AC-3", ConnectorType = "Type2", MaxKw = 22 },
+                    new StationPhysicalSlot { Number = 4, IsActive = true, Label = "AC-4", ConnectorType = "Type2", MaxKw = 22 }
                 },
-                new()
-                {
-                    Id = ObjectId.GenerateNewId().ToString(),
-                    Name = "Kandy City Centre Charge",
-                    Type = StationType.AC,
-                    Location = "Dalada Veediya, Kandy",
-                    Latitude = 7.2906,
-                    Longitude = 80.6337,
-                    AvailableSlots = 8,
-                    IsActive = true
-                },
-                new()
-                {
-                    Id = ObjectId.GenerateNewId().ToString(),
-                    Name = "Galle Dutch Fort Station",
-                    Type = StationType.DC,
-                    Location = "Rampart Street, Galle Fort",
-                    Latitude = 6.0260,
-                    Longitude = 80.2170,
-                    AvailableSlots = 4,
-                    IsActive = true
-                },
-                new()
-                {
-                    Id = ObjectId.GenerateNewId().ToString(),
-                    Name = "Jaffna Town EV Point",
-                    Type = StationType.AC,
-                    Location = "Hospital Road, Jaffna",
-                    Latitude = 9.6615,
-                    Longitude = 80.0255,
-                    AvailableSlots = 5,
-                    IsActive = true
-                },
-                new()
-                {
-                    Id = ObjectId.GenerateNewId().ToString(),
-                    Name = "Negombo Beach Road Charge",
-                    Type = StationType.AC,
-                    Location = "Lewis Place, Negombo",
-                    Latitude = 7.2312,
-                    Longitude = 79.8385,
-                    AvailableSlots = 6,
-                    IsActive = true
-                },
-                new()
-                {
-                    Id = ObjectId.GenerateNewId().ToString(),
-                    Name = "Matara City Charge",
-                    Type = StationType.DC,
-                    Location = "Matara Bus Stand, Matara",
-                    Latitude = 5.9485,
-                    Longitude = 80.5469,
-                    AvailableSlots = 3,
-                    IsActive = true
-                }
+                AvailableSlots = 4,
             };
 
-            await col.InsertManyAsync(stations);
+            var station2 = new ChargingStation
+            {
+                Name = "Colombo Port City FastCharge",
+                Type = ConnectorType.DC,
+                Location = "Colombo Port City, Western Province",
+                Latitude = 6.9271,
+                Longitude = 79.8612,
+                IsActive = true,
+                PhysicalSlots = new List<StationPhysicalSlot>
+                {
+                    new StationPhysicalSlot { Number = 1, IsActive = true,  Label = "DC-1", ConnectorType = "CCS2", MaxKw = 50 },
+                    new StationPhysicalSlot { Number = 2, IsActive = false, Label = "DC-2", ConnectorType = "CCS2", MaxKw = 50 }
+                },
+                AvailableSlots = 1,
+            };
+
+            await stationsCol.InsertManyAsync(new[] { station1, station2 });
         }
     }
 }

@@ -24,17 +24,14 @@ namespace EVChargingSystem.API.Controllers
     public class BookingController : ControllerBase
     {
         private readonly IBookingService _service;
-        private readonly ISlotService _slotService;
-
         /// <summary>
         /// Initializes a new instance of the BookingController class
         /// </summary>
         /// <param name="service">Booking service for booking operations</param>
         /// <param name="slotService">Slot service for slot operations</param>
-        public BookingController(IBookingService service, ISlotService slotService)
+        public BookingController(IBookingService service)
         {
             _service = service;
-            _slotService = slotService;
         }
 
         /// <summary>
@@ -72,10 +69,10 @@ namespace EVChargingSystem.API.Controllers
                 // Persist first (Id is already set above), then generate QR if needed
                 await _service.CreateAsync(booking);
 
-                if (booking.Status == "Confirmed")
+                if (booking.Status == StatusType.Confirmed)
                 {
                     booking.QRCode = QRCodeGenerator.GenerateQRCodeForReservation(
-                        booking.Id, booking.OwnerNIC, booking.StationId, booking.SlotId, booking.ReservationDate);
+                        booking.Id, booking.OwnerNIC, booking.StationId, booking.ReservationDate);
 
                     // Persist the QR update
                     await _service.UpdateAsync(booking.Id, booking);
@@ -164,13 +161,6 @@ namespace EVChargingSystem.API.Controllers
                 if (booking == null)
                     return NotFound(new { message = "Booking not found after confirmation" });
 
-                // 3) Mark the relevant slot as NOT available
-                if (!string.IsNullOrWhiteSpace(booking.SlotId))
-                {
-                    // NOTE: Ensure ISlotService exposes this method in your application layer.
-                    await _slotService.SetAvailabilityAsync(booking.SlotId, false);
-                }
-
                 return Ok(new { message = "Booking confirmed successfully; slot marked unavailable" });
             }
             catch (Exception ex)
@@ -235,9 +225,8 @@ namespace EVChargingSystem.API.Controllers
                 {
                     OwnerNIC = nic,
                     StationId = request.StationId,
-                    SlotId = request.SlotId,
                     ReservationDate = request.ReservationDate,
-                    Status = "Pending",
+                    Status = StatusType.Pending,
                     Notes = request.Notes
                 };
 
@@ -286,7 +275,6 @@ namespace EVChargingSystem.API.Controllers
                 }
 
                 existingBooking.StationId = request.StationId;
-                existingBooking.SlotId = request.SlotId;
                 existingBooking.ReservationDate = request.ReservationDate;
                 existingBooking.Notes = request.Notes;
 
@@ -372,16 +360,9 @@ namespace EVChargingSystem.API.Controllers
                 // Generate QR code for confirmed booking
                 existingBooking.QRCode = QRCodeGenerator.GenerateQRCodeForReservation(
                     existingBooking.Id, existingBooking.OwnerNIC, existingBooking.StationId, 
-                    existingBooking.SlotId, existingBooking.ReservationDate);
+                    existingBooking.ReservationDate);
                 
                 await _service.UpdateAsync(id, existingBooking);
-
-                // Also mark the chosen slot as NOT available after confirmation
-                if (!string.IsNullOrWhiteSpace(existingBooking.SlotId))
-                {
-                    // NOTE: Ensure ISlotService exposes this method in your application layer.
-                    await _slotService.SetAvailabilityAsync(existingBooking.SlotId, false);
-                }
                 
                 return Ok(new { 
                     message = "Booking confirmed successfully", 
@@ -434,7 +415,7 @@ namespace EVChargingSystem.API.Controllers
                 if (booking == null)
                     return NotFound(new { message = "Booking not found" });
 
-                if (booking.Status != "Confirmed")
+                if (booking.Status != StatusType.Confirmed)
                     return BadRequest(new { message = "Booking is not confirmed" });
 
                 return Ok(new {
