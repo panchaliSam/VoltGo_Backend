@@ -58,17 +58,48 @@ namespace EVChargingSystem.API.Controllers
         }
 
         /// <summary>
-        /// Updates an existing user
+        /// Updates an existing user (partial update supported)
         /// </summary>
         /// <param name="id">User ID</param>
-        /// <param name="user">Updated user data</param>
+        /// <param name="updateRequest">Fields to update (only provided fields will be updated)</param>
         /// <returns>Success message</returns>
-        [HttpPut("{id}")]
+        [HttpPatch("{id}")]
         [Authorize(Roles = "BACKOFFICE_OPERATOR")]
-        public async Task<IActionResult> Update(string id, [FromBody] User user)
+        public async Task<IActionResult> Update(string id, [FromBody] UserUpdateRequest updateRequest)
         {
-            await _service.UpdateAsync(id, user);
-            return Ok(new { message = "User updated successfully" });
+            try
+            {
+                // Get existing user
+                var existingUser = await _service.GetByIdAsync(id);
+                if (existingUser == null)
+                {
+                    return NotFound(new { message = "User not found" });
+                }
+
+                // Update only provided fields
+                
+                if (!string.IsNullOrEmpty(updateRequest.Email))
+                    existingUser.Email = updateRequest.Email;
+                
+                if (!string.IsNullOrEmpty(updateRequest.Phone))
+                    existingUser.Phone = updateRequest.Phone;
+                
+                if (!string.IsNullOrEmpty(updateRequest.NIC))
+                    existingUser.NIC = updateRequest.NIC;
+                
+                if (updateRequest.Role.HasValue)
+                    existingUser.Role = updateRequest.Role.Value;
+                
+                if (updateRequest.IsActive.HasValue)
+                    existingUser.IsActive = updateRequest.IsActive.Value;
+
+                await _service.UpdateAsync(id, existingUser);
+                return Ok(new { message = "User updated successfully" });
+            }
+            catch (Exception ex)
+            {
+                return BadRequest(new { message = ex.Message });
+            }
         }
 
         /// <summary>
@@ -83,5 +114,19 @@ namespace EVChargingSystem.API.Controllers
             await _service.DeleteAsync(id);
             return Ok(new { message = "User deleted successfully" });
         }
+    }
+
+    /// <summary>
+    /// Request model for partial user updates
+    /// </summary>
+    public class UserUpdateRequest
+    {
+        public string? FirstName { get; set; }
+        public string? LastName { get; set; }
+        public string? Email { get; set; }
+        public string? Phone { get; set; }
+        public string? NIC { get; set; }
+        public EVChargingSystem.Domain.Enums.RoleType? Role { get; set; }
+        public bool? IsActive { get; set; }
     }
 }
