@@ -10,7 +10,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
-
+using EVChargingSystem.Application.DTOs;
 using EVChargingSystem.Domain.Entities;
 
 namespace EVChargingSystem.Application.Interfaces
@@ -57,6 +57,14 @@ namespace EVChargingSystem.Application.Interfaces
         /// </summary>
         /// <param name="id">Station ID</param>
         Task DeactivateAsync(string id);
+        
+        Task UpdateDetailsAsync(string id, StationDto.StationDetailsUpdateDto dto);
+
+        Task UpsertScheduleAsync(string id, StationDto.StationScheduleUpsertDto dto);
+
+        Task UpsertCapacityAsync(string id, StationDto.StationCapacityUpsertDto dto);
+
+        Task BlockSlotAsync(string id, StationDto.SlotBlockRequest request);
     }
 }
 

@@ -8,6 +8,7 @@
 using System.ComponentModel.DataAnnotations;
 using System.Text.Json.Serialization;
 using EVChargingSystem.Domain.Enums;
+using EVChargingSystem.Infrastructure.Serialization;
 using MongoDB.Bson;
 using MongoDB.Bson.Serialization.Attributes;
 
@@ -75,6 +76,7 @@ namespace EVChargingSystem.Domain.Entities
         //   { "number": 4, "isActive": true }
         // ]
         [BsonElement("physicalSlots")]
+        [BsonSerializer(typeof(PhysicalSlotsFlexibleSerializer))]
         public List<StationPhysicalSlot> PhysicalSlots { get; set; } = new();
 
         // Computed helper properties (not persisted)

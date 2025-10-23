@@ -13,8 +13,8 @@ namespace EVChargingSystem.Domain.Seeders
 {
     public static class BookingSeeder
     {
-        private const string BookingsCollection = "Bookings";
-        private const string StationsCollection = "ChargingStations";
+        private const string BookingsCollection = "Booking";
+        private const string StationsCollection = "ChargingStation";
 
         public static async Task SeedAsync(IMongoDatabase db)
         {
