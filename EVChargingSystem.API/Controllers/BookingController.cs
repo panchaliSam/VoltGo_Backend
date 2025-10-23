@@ -48,12 +48,20 @@ namespace EVChargingSystem.API.Controllers
         {
             try
             {
-                // Extract NIC from JWT claims
-                var nic = User.FindFirst("NIC")?.Value;
-                Console.WriteLine($"[BookingController] Token NIC claim: '{nic}'");
+                string? nic = null;
+                // Allow BACKOFFICE_OPERATOR users to provide NIC in the request body.
+                // Other authenticated users must have NIC in their token claims.
+                if (User.IsInRole("BACKOFFICE_OPERATOR"))
+                {
+                    nic = booking.OwnerNIC;
+                }
+                else
+                {
+                    nic = User.FindFirst("NIC")?.Value;
+                }
                 if (string.IsNullOrEmpty(nic))
                 {
-                    return Unauthorized(new { message = "Invalid or missing NIC in token" });
+                    return Unauthorized(new { message = "NIC is required (in token or request body)" });
                 }
 
                 booking.OwnerNIC = nic;
