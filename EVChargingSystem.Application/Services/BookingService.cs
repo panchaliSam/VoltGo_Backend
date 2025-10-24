@@ -8,6 +8,7 @@
 using EVChargingSystem.Application.Interfaces;
 using EVChargingSystem.Domain.Entities;
 using System.Text.Json;
+using EVChargingSystem.Domain.Enums;
 using Microsoft.Extensions.Logging;
 using MongoDB.Bson;
 
@@ -93,12 +94,27 @@ namespace EVChargingSystem.Application.Services
 
             if (!owner.IsActive)
                 throw new InvalidOperationException("EV Owner is inactive.");
+            booking.StartTime = booking.StartTime.ToUniversalTime();
+            booking.EndTime   = booking.EndTime.ToUniversalTime();
+
+            if (booking.EndTime <= booking.StartTime)
+                throw new InvalidOperationException("EndTime must be greater than StartTime.");
+
+            // 🔒 Overlap check for same station + slot
+            var overlap = await _repo.HasOverlapAsync(
+                booking.StationId,
+                booking.PhysicalSlotNumber,
+                booking.StartTime,
+                booking.EndTime);
+
+            if (overlap)
+                throw new InvalidOperationException("Selected time overlaps an existing reservation for this slot.");
 
             // Check if station has available slots
             var existingBookings = await _repo.GetByStationIdAsync(booking.StationId);
             var bookingsOnDate = existingBookings.Count(b => 
                 b.ReservationDate.Date == booking.ReservationDate.Date && 
-                b.Status != "Cancelled");
+                b.Status != StatusType.Cancelled);
 
             if (bookingsOnDate >= station.AvailableSlots)
                 throw new InvalidOperationException("No available slots for the selected date.");
@@ -132,6 +148,26 @@ namespace EVChargingSystem.Application.Services
             
             // Preserve the same Id and regenerate QR to reflect any changed fields
             booking.Id = id;
+            booking.StartTime = booking.StartTime.ToUniversalTime();
+            booking.EndTime   = booking.EndTime.ToUniversalTime();
+
+            if (booking.EndTime <= booking.StartTime)
+                throw new InvalidOperationException("EndTime must be greater than StartTime.");
+
+            // 🔒 Overlap check excluding self
+            var overlap = await _repo.HasOverlapAsync(
+                booking.StationId,
+                booking.PhysicalSlotNumber,
+                booking.StartTime,
+                booking.EndTime,
+                excludeBookingId: id);
+
+            if (overlap)
+                throw new InvalidOperationException("Selected time overlaps an existing reservation for this slot.");
+
+            // keep your 12-hour rule, QR regen, etc.
+            if ((booking.ReservationDate - DateTime.UtcNow).TotalHours < 12)
+                throw new InvalidOperationException("Update must be at least 12 hours before reservation.");
             booking.QRCode = GenerateQRCode(booking);
             await _repo.UpdateAsync(id, booking);
         }
@@ -150,7 +186,7 @@ namespace EVChargingSystem.Application.Services
             if ((booking.ReservationDate - DateTime.UtcNow).TotalHours < 12)
                 throw new InvalidOperationException("Cancel must be at least 12 hours before reservation.");
 
-            booking.Status = "Cancelled";
+            booking.Status = StatusType.Cancelled;
             await _repo.UpdateAsync(id, booking);
         }
 
@@ -164,7 +200,7 @@ namespace EVChargingSystem.Application.Services
             var booking = await _repo.GetByIdAsync(id);
             if (booking == null) throw new KeyNotFoundException("Booking not found");
 
-            booking.Status = "Confirmed";
+            booking.Status = StatusType.Confirmed;
             booking.ConfirmedAt = DateTime.UtcNow;
             booking.QRCode = GenerateQRCode(booking);
             await _repo.UpdateAsync(id, booking);
@@ -180,7 +216,7 @@ namespace EVChargingSystem.Application.Services
             var booking = await _repo.GetByIdAsync(id);
             if (booking == null) throw new KeyNotFoundException("Booking not found");
 
-            booking.Status = "Completed";
+            booking.Status = StatusType.Completed;
             booking.CompletedAt = DateTime.UtcNow;
             await _repo.UpdateAsync(id, booking);
         }

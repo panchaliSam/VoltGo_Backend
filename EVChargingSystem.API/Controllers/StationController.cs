@@ -5,6 +5,7 @@
 // Created: 2025
 // ============================================================================
 
+using EVChargingSystem.Application.DTOs;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using EVChargingSystem.Application.Interfaces;
@@ -78,27 +79,6 @@ namespace EVChargingSystem.API.Controllers
             await _service.UpdateAsync(id, station);
             return Ok(new { message = "Station updated successfully" });
         }
-
-        /// <summary>
-        /// Deactivates a charging station if no active bookings exist
-        /// </summary>
-        /// <param name="id">Station ID</param>
-        /// <returns>Success or error message</returns>
-        [HttpPatch("{id}/deactivate")]
-        [Authorize(Roles = "BACKOFFICE_OPERATOR")]
-        public async Task<IActionResult> Deactivate(string id)
-        {
-            try
-            {
-                await _service.DeactivateAsync(id);
-                return Ok(new { message = "Station deactivated" });
-            }
-            catch (Exception ex)
-            {
-                return BadRequest(new { message = ex.Message });
-            }
-        }
-
         /// <summary>
         /// Deletes a charging station from the system
         /// </summary>
@@ -111,6 +91,96 @@ namespace EVChargingSystem.API.Controllers
             await _service.DeleteAsync(id);
             return Ok(new { message = "Station deleted successfully" });
         }
+        
+         /// <summary>
+    /// Update station details (name, address, coords, notes, available slots, etc.)
+    /// </summary>
+    [HttpPut("{id}/details")]
+    [Authorize(Roles = "BACKOFFICE_OPERATOR,STATION_OPERATOR")]
+    public async Task<IActionResult> UpdateDetails(string id, [FromBody] StationDto.StationDetailsUpdateDto dto)
+    {
+        try
+        {
+            await _service.UpdateDetailsAsync(id, dto);
+            return Ok(new { message = "Station details updated" });
+        }
+        catch (Exception ex)
+        {
+            return BadRequest(new { message = ex.Message });
+        }
+    }
+
+    /// <summary>
+    /// Upsert default open/close times and per-date overrides/closures.
+    /// </summary>
+    [HttpPut("{id}/schedule")]
+    [Authorize(Roles = "BACKOFFICE_OPERATOR,STATION_OPERATOR")]
+    public async Task<IActionResult> UpsertSchedule(string id, [FromBody] StationDto.StationScheduleUpsertDto dto)
+    {
+        try
+        {
+            await _service.UpsertScheduleAsync(id, dto);
+            return Ok(new { message = "Schedule updated" });
+        }
+        catch (Exception ex)
+        {
+            return BadRequest(new { message = ex.Message });
+        }
+    }
+
+    /// <summary>
+    /// Upsert per-date capacity (available slots) overrides.
+    /// </summary>
+    [HttpPut("{id}/capacity")]
+    [Authorize(Roles = "BACKOFFICE_OPERATOR,STATION_OPERATOR")]
+    public async Task<IActionResult> UpsertCapacity(string id, [FromBody] StationDto.StationCapacityUpsertDto dto)
+    {
+        try
+        {
+            await _service.UpsertCapacityAsync(id, dto);
+            return Ok(new { message = "Capacity overrides updated" });
+        }
+        catch (Exception ex)
+        {
+            return BadRequest(new { message = ex.Message });
+        }
+    }
+
+    /// <summary>
+    /// Block/unblock a specific physical slot number for a UTC time window.
+    /// </summary>
+    [HttpPatch("{id}/slots/block")]
+    [Authorize(Roles = "BACKOFFICE_OPERATOR,STATION_OPERATOR")]
+    public async Task<IActionResult> BlockSlot(string id, [FromBody] StationDto.SlotBlockRequest request)
+    {
+        try
+        {
+            await _service.BlockSlotAsync(id, request);
+            return Ok(new { message = request.Block ? "Slot blocked" : "Slot unblocked" });
+        }
+        catch (Exception ex)
+        {
+            return BadRequest(new { message = ex.Message });
+        }
+    }
+
+    /// <summary>
+    /// Deactivate a station (for both Backoffice & Station operator) if no active future bookings exist.
+    /// </summary>
+    [HttpPatch("{id}/deactivate")]
+    [Authorize(Roles = "BACKOFFICE_OPERATOR,STATION_OPERATOR")]
+    public async Task<IActionResult> Deactivate(string id)
+    {
+        try
+        {
+            await _service.DeactivateAsync(id);
+            return Ok(new { message = "Station deactivated" });
+        }
+        catch (Exception ex)
+        {
+            return BadRequest(new { message = ex.Message });
+        }
+    }
     }
 }
 

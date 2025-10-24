@@ -24,17 +24,14 @@ namespace EVChargingSystem.API.Controllers
     public class BookingController : ControllerBase
     {
         private readonly IBookingService _service;
-        private readonly ISlotService _slotService;
-
         /// <summary>
         /// Initializes a new instance of the BookingController class
         /// </summary>
         /// <param name="service">Booking service for booking operations</param>
         /// <param name="slotService">Slot service for slot operations</param>
-        public BookingController(IBookingService service, ISlotService slotService)
+        public BookingController(IBookingService service)
         {
             _service = service;
-            _slotService = slotService;
         }
 
         /// <summary>
@@ -80,10 +77,10 @@ namespace EVChargingSystem.API.Controllers
                 // Persist first (Id is already set above), then generate QR if needed
                 await _service.CreateAsync(booking);
 
-                if (booking.Status == "Confirmed")
+                if (booking.Status == StatusType.Confirmed)
                 {
                     booking.QRCode = QRCodeGenerator.GenerateQRCodeForReservation(
-                        booking.Id, booking.OwnerNIC, booking.StationId, booking.SlotId, booking.ReservationDate);
+                        booking.Id, booking.OwnerNIC, booking.StationId, booking.ReservationDate);
 
                     // Persist the QR update
                     await _service.UpdateAsync(booking.Id, booking);
@@ -172,13 +169,6 @@ namespace EVChargingSystem.API.Controllers
                 if (booking == null)
                     return NotFound(new { message = "Booking not found after confirmation" });
 
-                // 3) Mark the relevant slot as NOT available
-                if (!string.IsNullOrWhiteSpace(booking.SlotId))
-                {
-                    // NOTE: Ensure ISlotService exposes this method in your application layer.
-                    await _slotService.SetAvailabilityAsync(booking.SlotId, false);
-                }
-
                 return Ok(new { message = "Booking confirmed successfully; slot marked unavailable" });
             }
             catch (Exception ex)
@@ -227,42 +217,68 @@ namespace EVChargingSystem.API.Controllers
         }
 
         [HttpPost("mobile/create")]
-        [Authorize]
-        public async Task<IActionResult> CreateMobileBooking([FromBody] MobileBookingRequest request)
+[Authorize]
+public async Task<IActionResult> CreateMobileBooking([FromBody] MobileBookingRequest request)
+{
+    try
+    {
+        var nic = User.FindFirst("NIC")?.Value;
+        if (string.IsNullOrWhiteSpace(nic))
+            return Unauthorized(new { message = "Invalid token: NIC claim missing." });
+
+        if (string.IsNullOrWhiteSpace(request.StationId))
+            return BadRequest(new { message = "StationId is required" });
+
+        if (request.PhysicalSlotNumber < 1)
+            return BadRequest(new { message = "PhysicalSlotNumber must be >= 1" });
+
+        if (request.EndTime <= request.StartTime)
+            return BadRequest(new { message = "EndTime must be greater than StartTime" });
+
+        // Build domain entity
+        var booking = new Booking
         {
-            try
-            {
-                var nic = User.FindFirst("NIC")?.Value;
-                Console.WriteLine($"[BookingController] Token NIC claim: '{nic}'");
-                if (string.IsNullOrEmpty(nic))
-                {
-                    return Unauthorized(new { message = "Invalid token" });
-                }
+            OwnerNIC = nic,
+            StationId = request.StationId,
+            PhysicalSlotNumber = request.PhysicalSlotNumber,
+            ReservationDate = request.ReservationDate.ToUniversalTime().Date,
+            StartTime = request.StartTime.ToUniversalTime(),
+            EndTime = request.EndTime.ToUniversalTime(),
+            Status = StatusType.Pending,
+            Notes = request.Notes
+        };
 
-                var booking = new Booking
-                {
-                    OwnerNIC = nic,
-                    StationId = request.StationId,
-                    SlotId = request.SlotId,
-                    ReservationDate = request.ReservationDate,
-                    Status = "Pending",
-                    Notes = request.Notes
-                };
+        // 7-day limit
+        if (!booking.IsWithin7Days)
+            return BadRequest(new { message = "Reservation must be within 7 days from now" });
 
-                // Validate 7-day limit
-                if (!booking.IsWithin7Days)
-                {
-                    return BadRequest(new { message = "Reservation must be within 7 days from booking date" });
-                }
+        await _service.CreateAsync(booking);
 
-                await _service.CreateAsync(booking);
-                return Ok(new { message = "Booking created successfully", bookingId = booking.Id });
-            }
-            catch (Exception ex)
-            {
-                return BadRequest(new { message = ex.Message });
-            }
-        }
+        // ✅ Response — matches mobile expectation
+        return Ok(new
+        {
+            message = "Booking created successfully",
+            bookingId = booking.Id
+        });
+    }
+    catch (Exception ex)
+    {
+        return BadRequest(new { message = ex.Message });
+    }
+}
+
+// Helper
+private static bool TryParseTime(string hhmm, out int h, out int m)
+{
+    h = m = 0;
+    var parts = hhmm.Split(':');
+    if (parts.Length != 2) return false;
+    if (!int.TryParse(parts[0], out h)) return false;
+    if (!int.TryParse(parts[1], out m)) return false;
+    if (h is < 0 or > 23) return false;
+    if (m is < 0 or > 59) return false;
+    return true;
+}
 
         [HttpPut("mobile/{id}")]
         [Authorize]
@@ -294,8 +310,7 @@ namespace EVChargingSystem.API.Controllers
                 }
 
                 existingBooking.StationId = request.StationId;
-                existingBooking.SlotId = request.SlotId;
-                existingBooking.ReservationDate = request.ReservationDate;
+                existingBooking.ReservationDate = (DateTime)request.ReservationDate;
                 existingBooking.Notes = request.Notes;
 
                 await _service.UpdateAsync(id, existingBooking);
@@ -380,16 +395,9 @@ namespace EVChargingSystem.API.Controllers
                 // Generate QR code for confirmed booking
                 existingBooking.QRCode = QRCodeGenerator.GenerateQRCodeForReservation(
                     existingBooking.Id, existingBooking.OwnerNIC, existingBooking.StationId, 
-                    existingBooking.SlotId, existingBooking.ReservationDate);
+                    existingBooking.ReservationDate);
                 
                 await _service.UpdateAsync(id, existingBooking);
-
-                // Also mark the chosen slot as NOT available after confirmation
-                if (!string.IsNullOrWhiteSpace(existingBooking.SlotId))
-                {
-                    // NOTE: Ensure ISlotService exposes this method in your application layer.
-                    await _slotService.SetAvailabilityAsync(existingBooking.SlotId, false);
-                }
                 
                 return Ok(new { 
                     message = "Booking confirmed successfully", 
@@ -442,7 +450,7 @@ namespace EVChargingSystem.API.Controllers
                 if (booking == null)
                     return NotFound(new { message = "Booking not found" });
 
-                if (booking.Status != "Confirmed")
+                if (booking.Status != StatusType.Confirmed)
                     return BadRequest(new { message = "Booking is not confirmed" });
 
                 return Ok(new {
@@ -477,14 +485,16 @@ namespace EVChargingSystem.API.Controllers
         }
     }
 
-    /// <summary>
-    /// Request model for mobile booking creation
-    /// </summary>
     public class MobileBookingRequest
     {
         public string StationId { get; set; } = string.Empty;
-        public string SlotId { get; set; } = string.Empty;
-        public DateTime ReservationDate { get; set; }
+        public int PhysicalSlotNumber { get; set; }
+
+        // User-selected date and time range (all in UTC)
+        public DateTime ReservationDate { get; set; } // e.g., 2025-10-24T00:00:00Z (midnight of the chosen day)
+        public DateTime StartTime { get; set; }       // e.g., 2025-10-24T09:00:00Z
+        public DateTime EndTime { get; set; }         // e.g., 2025-10-24T10:30:00Z
+
         public string? Notes { get; set; }
     }
 

@@ -45,7 +45,6 @@ builder.Services.AddMongoDatabase(builder.Configuration);
 builder.Services.AddScoped<IUserRepository, UserRepository>();
 builder.Services.AddScoped<IStationRepository, StationRepository>();
 builder.Services.AddScoped<IBookingRepository, BookingRepository>();
-builder.Services.AddScoped<ISlotRepository, SlotRepository>();
 
 // ---------------------------------------------------------------------------
 // Services
@@ -53,7 +52,6 @@ builder.Services.AddScoped<ISlotRepository, SlotRepository>();
 builder.Services.AddScoped<IUserService, UserService>();
 builder.Services.AddScoped<IStationService, StationService>();
 builder.Services.AddScoped<IBookingService, BookingService>();
-builder.Services.AddScoped<ISlotService, SlotService>();
 
 // ---------------------------------------------------------------------------
 // JWT Auth

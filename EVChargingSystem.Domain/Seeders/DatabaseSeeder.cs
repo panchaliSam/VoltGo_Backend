@@ -16,7 +16,6 @@ namespace EVChargingSystem.Domain.Seeders
             // Order matters due to references
             await UserSeeder.SeedAsync(db);
             await StationSeeder.SeedAsync(db);
-            await SlotSeeder.SeedAsync(db);
             await BookingSeeder.SeedAsync(db);
         }
     }
