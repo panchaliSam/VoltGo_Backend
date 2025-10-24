@@ -94,6 +94,21 @@ namespace EVChargingSystem.Application.Services
 
             if (!owner.IsActive)
                 throw new InvalidOperationException("EV Owner is inactive.");
+            booking.StartTime = booking.StartTime.ToUniversalTime();
+            booking.EndTime   = booking.EndTime.ToUniversalTime();
+
+            if (booking.EndTime <= booking.StartTime)
+                throw new InvalidOperationException("EndTime must be greater than StartTime.");
+
+            // 🔒 Overlap check for same station + slot
+            var overlap = await _repo.HasOverlapAsync(
+                booking.StationId,
+                booking.PhysicalSlotNumber,
+                booking.StartTime,
+                booking.EndTime);
+
+            if (overlap)
+                throw new InvalidOperationException("Selected time overlaps an existing reservation for this slot.");
 
             // Check if station has available slots
             var existingBookings = await _repo.GetByStationIdAsync(booking.StationId);
@@ -133,6 +148,26 @@ namespace EVChargingSystem.Application.Services
             
             // Preserve the same Id and regenerate QR to reflect any changed fields
             booking.Id = id;
+            booking.StartTime = booking.StartTime.ToUniversalTime();
+            booking.EndTime   = booking.EndTime.ToUniversalTime();
+
+            if (booking.EndTime <= booking.StartTime)
+                throw new InvalidOperationException("EndTime must be greater than StartTime.");
+
+            // 🔒 Overlap check excluding self
+            var overlap = await _repo.HasOverlapAsync(
+                booking.StationId,
+                booking.PhysicalSlotNumber,
+                booking.StartTime,
+                booking.EndTime,
+                excludeBookingId: id);
+
+            if (overlap)
+                throw new InvalidOperationException("Selected time overlaps an existing reservation for this slot.");
+
+            // keep your 12-hour rule, QR regen, etc.
+            if ((booking.ReservationDate - DateTime.UtcNow).TotalHours < 12)
+                throw new InvalidOperationException("Update must be at least 12 hours before reservation.");
             booking.QRCode = GenerateQRCode(booking);
             await _repo.UpdateAsync(id, booking);
         }

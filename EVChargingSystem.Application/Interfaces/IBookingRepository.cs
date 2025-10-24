@@ -59,6 +59,13 @@ namespace EVChargingSystem.Application.Interfaces
         /// </summary>
         /// <param name="id">Booking ID</param>
         Task DeleteAsync(string id);
+        
+        Task<bool> HasOverlapAsync(
+            string stationId,
+            int physicalSlotNumber,
+            DateTime startUtc,
+            DateTime endUtc,
+            string? excludeBookingId = null);
     }
 }
 

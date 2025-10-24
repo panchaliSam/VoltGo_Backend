@@ -209,41 +209,68 @@ namespace EVChargingSystem.API.Controllers
         }
 
         [HttpPost("mobile/create")]
-        [Authorize]
-        public async Task<IActionResult> CreateMobileBooking([FromBody] MobileBookingRequest request)
+[Authorize]
+public async Task<IActionResult> CreateMobileBooking([FromBody] MobileBookingRequest request)
+{
+    try
+    {
+        var nic = User.FindFirst("NIC")?.Value;
+        if (string.IsNullOrWhiteSpace(nic))
+            return Unauthorized(new { message = "Invalid token: NIC claim missing." });
+
+        if (string.IsNullOrWhiteSpace(request.StationId))
+            return BadRequest(new { message = "StationId is required" });
+
+        if (request.PhysicalSlotNumber < 1)
+            return BadRequest(new { message = "PhysicalSlotNumber must be >= 1" });
+
+        if (request.EndTime <= request.StartTime)
+            return BadRequest(new { message = "EndTime must be greater than StartTime" });
+
+        // Build domain entity
+        var booking = new Booking
         {
-            try
-            {
-                var nic = User.FindFirst("NIC")?.Value;
-                Console.WriteLine($"[BookingController] Token NIC claim: '{nic}'");
-                if (string.IsNullOrEmpty(nic))
-                {
-                    return Unauthorized(new { message = "Invalid token" });
-                }
+            OwnerNIC = nic,
+            StationId = request.StationId,
+            PhysicalSlotNumber = request.PhysicalSlotNumber,
+            ReservationDate = request.ReservationDate.ToUniversalTime().Date,
+            StartTime = request.StartTime.ToUniversalTime(),
+            EndTime = request.EndTime.ToUniversalTime(),
+            Status = StatusType.Pending,
+            Notes = request.Notes
+        };
 
-                var booking = new Booking
-                {
-                    OwnerNIC = nic,
-                    StationId = request.StationId,
-                    ReservationDate = request.ReservationDate,
-                    Status = StatusType.Pending,
-                    Notes = request.Notes
-                };
+        // 7-day limit
+        if (!booking.IsWithin7Days)
+            return BadRequest(new { message = "Reservation must be within 7 days from now" });
 
-                // Validate 7-day limit
-                if (!booking.IsWithin7Days)
-                {
-                    return BadRequest(new { message = "Reservation must be within 7 days from booking date" });
-                }
+        await _service.CreateAsync(booking);
 
-                await _service.CreateAsync(booking);
-                return Ok(new { message = "Booking created successfully", bookingId = booking.Id });
-            }
-            catch (Exception ex)
-            {
-                return BadRequest(new { message = ex.Message });
-            }
-        }
+        // ✅ Response — matches mobile expectation
+        return Ok(new
+        {
+            message = "Booking created successfully",
+            bookingId = booking.Id
+        });
+    }
+    catch (Exception ex)
+    {
+        return BadRequest(new { message = ex.Message });
+    }
+}
+
+// Helper
+private static bool TryParseTime(string hhmm, out int h, out int m)
+{
+    h = m = 0;
+    var parts = hhmm.Split(':');
+    if (parts.Length != 2) return false;
+    if (!int.TryParse(parts[0], out h)) return false;
+    if (!int.TryParse(parts[1], out m)) return false;
+    if (h is < 0 or > 23) return false;
+    if (m is < 0 or > 59) return false;
+    return true;
+}
 
         [HttpPut("mobile/{id}")]
         [Authorize]
@@ -275,7 +302,7 @@ namespace EVChargingSystem.API.Controllers
                 }
 
                 existingBooking.StationId = request.StationId;
-                existingBooking.ReservationDate = request.ReservationDate;
+                existingBooking.ReservationDate = (DateTime)request.ReservationDate;
                 existingBooking.Notes = request.Notes;
 
                 await _service.UpdateAsync(id, existingBooking);
@@ -450,14 +477,16 @@ namespace EVChargingSystem.API.Controllers
         }
     }
 
-    /// <summary>
-    /// Request model for mobile booking creation
-    /// </summary>
     public class MobileBookingRequest
     {
         public string StationId { get; set; } = string.Empty;
-        public string SlotId { get; set; } = string.Empty;
-        public DateTime ReservationDate { get; set; }
+        public int PhysicalSlotNumber { get; set; }
+
+        // User-selected date and time range (all in UTC)
+        public DateTime ReservationDate { get; set; } // e.g., 2025-10-24T00:00:00Z (midnight of the chosen day)
+        public DateTime StartTime { get; set; }       // e.g., 2025-10-24T09:00:00Z
+        public DateTime EndTime { get; set; }         // e.g., 2025-10-24T10:30:00Z
+
         public string? Notes { get; set; }
     }
 
