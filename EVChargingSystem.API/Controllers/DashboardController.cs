@@ -65,8 +65,8 @@ namespace EVChargingSystem.API.Controllers
 
                 var stats = new
                 {
-                    PendingReservations = bookings.Count(b => b.Status == "Pending" && b.ReservationDate > now),
-                    ApprovedReservations = bookings.Count(b => b.Status == "Confirmed" && b.ReservationDate > now),
+                    PendingReservations = bookings.Count(b => b.Status == StatusType.Pending && b.ReservationDate > now),
+                    ApprovedReservations = bookings.Count(b => b.Status == StatusType.Confirmed && b.ReservationDate > now),
                     TotalBookings = bookings.Count(),
                     RecentBookings = bookings.OrderByDescending(b => b.CreatedAt).Take(5)
                 };
@@ -129,8 +129,8 @@ namespace EVChargingSystem.API.Controllers
                     TotalStations = stations.Count(),
                     ActiveStations = stations.Count(s => s.IsActive),
                     TotalBookings = bookings.Count(),
-                    PendingBookings = bookings.Count(b => b.Status == "Pending"),
-                    ConfirmedBookings = bookings.Count(b => b.Status == "Confirmed"),
+                    PendingBookings = bookings.Count(b => b.Status == StatusType.Pending),
+                    ConfirmedBookings = bookings.Count(b => b.Status == StatusType.Confirmed),
                     TodayBookings = bookings.Count(b => b.ReservationDate.Date == now.Date)
                 };
 

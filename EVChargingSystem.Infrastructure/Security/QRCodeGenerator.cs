@@ -27,14 +27,13 @@ namespace EVChargingSystem.Infrastructure.Security
         /// <param name="slotId">Slot ID</param>
         /// <param name="reservationDate">Reservation date and time</param>
         /// <returns>JSON serialized string containing reservation data</returns>
-        public static string GenerateQRCodeData(string reservationId, string ownerNIC, string stationId, string slotId, DateTime reservationDate)
+        public static string GenerateQRCodeData(string reservationId, string ownerNIC, string stationId, DateTime reservationDate)
         {
             var qrData = new
             {
                 ReservationId = reservationId,
                 OwnerNIC = ownerNIC,
                 StationId = stationId,
-                SlotId = slotId,
                 ReservationDate = reservationDate,
                 GeneratedAt = DateTime.UtcNow
             };
@@ -51,9 +50,9 @@ namespace EVChargingSystem.Infrastructure.Security
         /// <param name="slotId">Slot ID</param>
         /// <param name="reservationDate">Reservation date and time</param>
         /// <returns>Base64 encoded PNG QR code image</returns>
-        public static string GenerateQRCodeForReservation(string reservationId, string ownerNIC, string stationId, string slotId, DateTime reservationDate)
+        public static string GenerateQRCodeForReservation(string reservationId, string ownerNIC, string stationId,  DateTime reservationDate)
         {
-            var qrData = GenerateQRCodeData(reservationId, ownerNIC, stationId, slotId, reservationDate);
+            var qrData = GenerateQRCodeData(reservationId, ownerNIC, stationId, reservationDate);
             
             // Generate QR code using QRCoder
             var qrGenerator = new QRCoder.QRCodeGenerator();

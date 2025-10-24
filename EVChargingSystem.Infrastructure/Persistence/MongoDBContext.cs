@@ -20,7 +20,7 @@ namespace EVChargingSystem.Infrastructure.Persistence
                 config.GetConnectionString("MongoDb")
                 ?? config["DatabaseSettings:ConnectionString"];
 
-            var databaseName = config["DatabaseSettings:DatabaseName"] ?? "EVChargingSystemDB";
+            var databaseName = config["DatabaseSettings:DatabaseName"] ?? "VoltGo";
 
             var client = new MongoClient(connectionString);
             var database = client.GetDatabase(databaseName);

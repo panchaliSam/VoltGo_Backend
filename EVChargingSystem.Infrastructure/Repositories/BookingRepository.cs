@@ -7,6 +7,7 @@
 
 using EVChargingSystem.Application.Interfaces;
 using EVChargingSystem.Domain.Entities;
+using EVChargingSystem.Domain.Enums;
 using EVChargingSystem.Infrastructure.Persistence;
 using MongoDB.Driver;
 
@@ -80,6 +81,33 @@ namespace EVChargingSystem.Infrastructure.Repositories
         /// <param name="id">Booking ID</param>
         public async Task DeleteAsync(string id) =>
             await _bookings.DeleteOneAsync(b => b.Id == id);
+
+        /// <summary>
+        /// Checks if there is an overlapping booking for a given station, slot, and time range.
+        /// Overlap rule: (existing.Start < new.End) && (existing.End > new.Start)
+        /// </summary>
+        public async Task<bool> HasOverlapAsync(
+            string stationId,
+            int physicalSlotNumber,
+            DateTime startUtc,
+            DateTime endUtc,
+            string? excludeBookingId = null)
+        {
+            var builder = Builders<Booking>.Filter;
+            var filter =
+                builder.Eq(b => b.StationId, stationId) &
+                builder.Eq(b => b.PhysicalSlotNumber, physicalSlotNumber) &
+                builder.Ne(b => b.Status, StatusType.Cancelled) &
+                builder.Lt(b => b.StartTime, endUtc) &
+                builder.Gt(b => b.EndTime, startUtc);
+
+            if (!string.IsNullOrWhiteSpace(excludeBookingId))
+            {
+                filter &= builder.Ne(b => b.Id, excludeBookingId);
+            }
+
+            return await _bookings.Find(filter).AnyAsync();
+        }
     }
 }
 
